@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Nosso 2026 · Brilhinho & Ventinho</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23382133'/><path d='M3 5h3v1h1v1h2V6h1V5h3v3h-1v2h-2v2H9v1H7v-1H6v-2H4V8H3z' fill='%23e56b6f'/></svg>" />
+  <meta name="description" content="Uma retrospectiva interativa em pixel art de 2026 para Brilhinho e Ventinho, com a mini capivara e o macaquinho." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Mapa interativo Nosso 2026"></canvas>
+
+  <!-- TELA INICIAL -->
+  <section id="title-screen" class="overlay" aria-label="Tela inicial">
+    <div class="pixel-panel title-card">
+      <div class="title-kicker">RETROSPECTIVA INTERATIVA</div>
+      <h1 id="title-heading" class="title-heading">Nosso 2026</h1>
+      <p id="title-subtitle" class="title-subtitle">
+        Uma pequena aventura pelas nossas memórias ao pôr do sol
+      </p>
+
+      <figure class="cover-polaroid">
+        <img id="cover-photo" src="fotos/capa.jpg" alt="Brilhinho e Ventinho" />
+        <figcaption id="cover-caption">Brilhinho &amp; Ventinho · 2026</figcaption>
+      </figure>
+
+      <div id="cast-strip" class="cast-strip" aria-label="Personagens do jogo"></div>
+
+      <div class="title-actions">
+        <button id="btn-start" class="pixel-btn" type="button">
+          ▶ COMEÇAR AVENTURA
+        </button>
+        <div class="title-hint">
+          Use WASD / setas ou toque no mapa para andar · Clique nos pets para fazer carinho!
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HUD EM JOGO -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div id="hud-status" class="hud-status" role="button" tabindex="0" title="Abrir Álbum de Memórias">
+        <div id="hud-region" class="hud-region">Costa Dourada · Verão</div>
+        <div class="hud-progress-row">
+          <div class="hud-progress-bar">
+            <div id="hud-progress-fill" class="hud-progress-fill"></div>
+          </div>
+          <span id="hud-progress-text" class="hud-progress-text">0/12</span>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button id="btn-switch" class="pixel-btn hud-btn" type="button" title="Trocar quem guia (Tab)">
+          ★ Brilhinho
+        </button>
+        <button id="btn-pets" class="pixel-btn hud-btn" type="button" title="Fazer carinho nos pets (P)">
+          🍊🐒 Pets
+        </button>
+        <button id="btn-album" class="pixel-btn hud-btn" type="button" title="Álbum de memórias (M)">
+          📖 Álbum
+        </button>
+        <button id="btn-mute" class="pixel-btn hud-btn" type="button" title="Ligar/Desligar som">
+          🔊
+        </button>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="dpad" aria-label="Controles direcionais">
+        <span class="dpad-empty"></span>
+        <button class="dpad-btn" data-dir="up" type="button" aria-label="Andar para cima">▲</button>
+        <span class="dpad-empty"></span>
+        <button class="dpad-btn" data-dir="left" type="button" aria-label="Andar para esquerda">◀</button>
+        <span class="dpad-empty"></span>
+        <button class="dpad-btn" data-dir="right" type="button" aria-label="Andar para direita">▶</button>
+        <span class="dpad-empty"></span>
+        <button class="dpad-btn" data-dir="down" type="button" aria-label="Andar para baixo">▼</button>
+        <span class="dpad-empty"></span>
+      </div>
+
+      <button id="action-prompt" class="pixel-btn coral hidden" type="button">
+        ✨ Abrir memória
+      </button>
+
+      <div class="hud-shortcuts">
+        WASD / Clique: andar · E: abrir · Tab: trocar · P: pets
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE MEMÓRIA -->
+  <div id="memory-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mem-title">
+    <article class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span id="mem-badge" class="modal-badge">JAN · VERÃO</span>
+          <h2 id="mem-title" class="modal-title">Título</h2>
+          <p id="mem-meta" class="modal-meta">Data · Local</p>
+        </div>
+        <button id="mem-close" class="modal-close" type="button" aria-label="Fechar">✕</button>
+      </div>
+
+      <div class="memory-photo-frame">
+        <div id="mem-media"></div>
+        <div id="mem-caption" class="memory-caption"></div>
+      </div>
+
+      <p id="mem-story" class="memory-story"></p>
+
+      <div class="modal-footer">
+        <button id="mem-back" class="pixel-btn secondary" type="button">← VOLTAR AO MAPA</button>
+        <button id="mem-open-album" class="pixel-btn" type="button">📖 VER ÁLBUM</button>
+      </div>
+    </article>
+  </div>
+
+  <!-- MODAL DO ÁLBUM DE MEMÓRIAS -->
+  <div id="album-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="album-title">
+    <section class="modal-card album-card">
+      <div class="modal-header">
+        <div>
+          <span class="modal-badge">ÁLBUM DE 2026</span>
+          <h2 id="album-title" class="modal-title">Nossas 12 Memórias</h2>
+          <p id="album-subtitle" class="modal-meta">Clique em qualquer mês para ir direto até lá no mapa</p>
+        </div>
+        <button id="album-close" class="modal-close" type="button" aria-label="Fechar">✕</button>
+      </div>
+
+      <div id="album-grid" class="album-grid"></div>
+
+      <div class="modal-footer">
+        <button id="btn-final-preview" class="pixel-btn coral" type="button">💌 CARTA FINAL</button>
+        <button id="btn-reset" class="pixel-btn secondary" type="button">↺ REINICIAR</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL DA CARTA FINAL -->
+  <div id="letter-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="letter-title">
+    <article class="modal-card letter-card">
+      <div class="modal-header">
+        <div>
+          <span class="modal-badge">MIRANTE DE 2026 💌</span>
+          <h2 id="letter-title" class="modal-title">Para a minha Brilhinho</h2>
+          <p id="letter-date" class="modal-meta">Fim de 2026</p>
+        </div>
+        <button id="letter-close" class="modal-close" type="button" aria-label="Fechar">✕</button>
+      </div>
+
+      <div id="letter-photo-wrap" class="memory-photo-frame"></div>
+      <div id="letter-body" class="letter-body"></div>
+      <div id="letter-signature" class="letter-signature"></div>
+
+      <div class="modal-footer" style="margin-top: 18px;">
+        <button id="letter-back" class="pixel-btn" type="button">✨ CONTINUAR PASSEANDO</button>
+      </div>
+    </article>
+  </div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

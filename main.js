@@ -1,0 +1,291 @@
+/**
+ * main.js — Conecta o motor 2D (game.js) com a interface (telas, modais, álbum e controles touch).
+ */
+
+import { CONFIG, MEMORIAS } from './dados.js';
+import { Nosso2026Game } from './game.js';
+import { sound } from './audio.js';
+
+const canvas = document.getElementById('game-canvas');
+const titleScreen = document.getElementById('title-screen');
+const hud = document.getElementById('hud');
+
+const hudRegion = document.getElementById('hud-region');
+const hudProgressFill = document.getElementById('hud-progress-fill');
+const hudProgressText = document.getElementById('hud-progress-text');
+const btnSwitch = document.getElementById('btn-switch');
+const btnPets = document.getElementById('btn-pets');
+const btnAlbum = document.getElementById('btn-album');
+const btnMute = document.getElementById('btn-mute');
+const actionPrompt = document.getElementById('action-prompt');
+
+const memoryModal = document.getElementById('memory-modal');
+const albumModal = document.getElementById('album-modal');
+const letterModal = document.getElementById('letter-modal');
+
+// Preenche textos configuráveis da tela inicial
+document.getElementById('title-heading').textContent = CONFIG.titulo;
+document.getElementById('title-subtitle').textContent = CONFIG.subtitulo;
+document.getElementById('cover-photo').src = CONFIG.fotoCapa;
+document.getElementById('cover-caption').textContent =
+  `${CONFIG.casal.ela.nome} & ${CONFIG.casal.ele.nome} · ${CONFIG.ano}`;
+
+let currentGame = null;
+
+function openMemoryModal(mem) {
+  const regMap = {
+    verao: 'VERÃO',
+    outono: 'OUTONO',
+    inverno: 'INVERNO',
+    primavera: 'PRIMAVERA',
+  };
+  document.getElementById('mem-badge').textContent = `${mem.mes} · ${regMap[mem.regiao] || '2026'}`;
+  document.getElementById('mem-title').textContent = `${mem.emoji || '✨'} ${mem.titulo}`;
+  document.getElementById('mem-meta').textContent = `${mem.data} · ${mem.local}`;
+  document.getElementById('mem-story').textContent = mem.texto;
+  document.getElementById('mem-caption').textContent = mem.nota || mem.local;
+
+  const media = document.getElementById('mem-media');
+  media.innerHTML = '';
+  if (mem.foto) {
+    const img = document.createElement('img');
+    img.src = mem.foto;
+    img.alt = mem.titulo;
+    media.appendChild(img);
+  } else {
+    const ph = document.createElement('div');
+    ph.className = 'memory-photo-placeholder';
+    ph.innerHTML = `
+      <div class="big-emoji">${mem.emoji || '📷'}</div>
+      <div class="ph-title">ESPAÇO PARA FOTO DE ${mem.mes}</div>
+      <div class="ph-sub">Coloque sua foto em <strong>fotos/${mem.id}.jpg</strong> e atualize o campo <code>foto</code> em <strong>dados.js</strong></div>
+    `;
+    media.appendChild(ph);
+  }
+
+  memoryModal.classList.remove('hidden');
+}
+
+function closeModals() {
+  memoryModal.classList.add('hidden');
+  albumModal.classList.add('hidden');
+  letterModal.classList.add('hidden');
+  currentGame?.setPaused(false);
+}
+
+function renderAlbum() {
+  const progress = currentGame.getProgress();
+  const visitedSet = new Set(progress.visitedIds);
+  const grid = document.getElementById('album-grid');
+  grid.innerHTML = '';
+
+  document.getElementById('album-subtitle').textContent =
+    `${progress.count} de ${progress.total} memórias descobertas · clique para visitar`;
+
+  for (const mem of MEMORIAS) {
+    const isVisited = visitedSet.has(mem.id);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `album-item${isVisited ? ' visited' : ''}`;
+    btn.innerHTML = `
+      <div class="album-item-top">
+        <span>${mem.emoji || '✨'} ${mem.mes}</span>
+        <span>${isVisited ? '✓' : '🔒'}</span>
+      </div>
+      <div class="album-item-title">${isVisited ? mem.titulo : 'Memória esperando você...'}</div>
+      <div class="album-item-place">${mem.local}</div>
+      <div class="album-item-action">${isVisited ? 'Reabrir / Ir até lá →' : 'Ir até lá no mapa →'}</div>
+    `;
+    btn.addEventListener('click', () => {
+      albumModal.classList.add('hidden');
+      currentGame.setPaused(false);
+      currentGame.teleportToMemory(mem);
+    });
+    grid.appendChild(btn);
+  }
+
+  const finalBtn = document.getElementById('btn-final-preview');
+  finalBtn.textContent = progress.finalUnlocked
+    ? '💌 ABRIR CARTA DE 2026'
+    : '💌 PRÉVIA DA CARTA FINAL';
+}
+
+function openFinalLetter(letter) {
+  document.getElementById('letter-title').textContent = letter.titulo;
+  document.getElementById('letter-date').textContent = letter.data;
+
+  const photoWrap = document.getElementById('letter-photo-wrap');
+  photoWrap.innerHTML = '';
+  if (letter.foto) {
+    const img = document.createElement('img');
+    img.src = letter.foto;
+    img.alt = letter.titulo;
+    photoWrap.appendChild(img);
+    photoWrap.style.display = 'block';
+  } else {
+    photoWrap.style.display = 'none';
+  }
+
+  const body = document.getElementById('letter-body');
+  body.innerHTML = '';
+  for (const p of letter.paragrafos) {
+    const el = document.createElement('p');
+    el.textContent = p;
+    body.appendChild(el);
+  }
+  document.getElementById('letter-signature').textContent = letter.assinatura;
+  letterModal.classList.remove('hidden');
+}
+
+function updateHud(progress) {
+  const pct = Math.round((progress.count / progress.total) * 100);
+  hudProgressFill.style.width = `${pct}%`;
+  hudProgressText.textContent = `${progress.count}/${progress.total}`;
+  hudRegion.textContent = progress.region;
+  btnSwitch.textContent =
+    progress.leadKey === 'brilhinho'
+      ? `★ ${CONFIG.casal.ela.nome}`
+      : `★ ${CONFIG.casal.ele.nome}`;
+}
+
+function renderTitleCast(sprites) {
+  const strip = document.getElementById('cast-strip');
+  const items = [
+    { sprite: sprites.capivara.right[0], label: CONFIG.casal.ela.pet },
+    { sprite: sprites.brilhinho.down[0], label: CONFIG.casal.ela.nome },
+    { sprite: sprites.ventinho.down[0], label: CONFIG.casal.ele.nome },
+    { sprite: sprites.macaquinho.left[0], label: CONFIG.casal.ele.pet },
+  ];
+
+  strip.innerHTML = '';
+  for (const it of items) {
+    const box = document.createElement('div');
+    box.className = 'cast-item';
+    const c = document.createElement('canvas');
+    c.width = it.sprite.width;
+    c.height = it.sprite.height;
+    const cctx = c.getContext('2d');
+    cctx.imageSmoothingEnabled = false;
+    cctx.drawImage(it.sprite, 0, 0);
+    const label = document.createElement('span');
+    label.textContent = it.label;
+    box.appendChild(c);
+    box.appendChild(label);
+    strip.appendChild(box);
+  }
+}
+
+// Inicializa o motor 2D
+currentGame = new Nosso2026Game(canvas, {
+  onProgressChange: (p) => updateHud(p),
+  onRegionChange: (reg) => {
+    hudRegion.textContent = reg;
+  },
+  onNearbyChange: (target) => {
+    if (!target) {
+      actionPrompt.classList.add('hidden');
+      return;
+    }
+    actionPrompt.textContent = `✨ [E] ${target.label}`;
+    actionPrompt.classList.remove('hidden');
+  },
+  onOpenMemory: (mem) => openMemoryModal(mem),
+  onOpenFinalLetter: (letter) => openFinalLetter(letter),
+  onToggleAlbum: () => {
+    if (!albumModal.classList.contains('hidden')) {
+      closeModals();
+    } else {
+      currentGame.setPaused(true);
+      renderAlbum();
+      albumModal.classList.remove('hidden');
+    }
+  },
+});
+
+renderTitleCast(currentGame.sprites);
+updateHud(currentGame.getProgress());
+
+// Eventos de UI
+document.getElementById('btn-start').addEventListener('click', () => {
+  titleScreen.classList.add('hidden');
+  hud.classList.remove('hidden');
+  currentGame.startGame();
+});
+
+btnSwitch.addEventListener('click', () => currentGame.switchLead());
+btnPets.addEventListener('click', () => currentGame.petAnimals());
+
+const openAlbumHandler = () => {
+  currentGame.setPaused(true);
+  renderAlbum();
+  albumModal.classList.remove('hidden');
+};
+btnAlbum.addEventListener('click', openAlbumHandler);
+document.getElementById('hud-status').addEventListener('click', openAlbumHandler);
+
+btnMute.addEventListener('click', () => {
+  const muted = sound.toggleMute();
+  btnMute.textContent = muted ? '🔇' : '🔊';
+});
+
+actionPrompt.addEventListener('click', () => currentGame.triggerInteraction());
+
+// Fechar modais
+document.getElementById('mem-close').addEventListener('click', closeModals);
+document.getElementById('mem-back').addEventListener('click', closeModals);
+document.getElementById('mem-open-album').addEventListener('click', () => {
+  memoryModal.classList.add('hidden');
+  renderAlbum();
+  albumModal.classList.remove('hidden');
+});
+
+document.getElementById('album-close').addEventListener('click', closeModals);
+document.getElementById('btn-final-preview').addEventListener('click', () => {
+  albumModal.classList.add('hidden');
+  currentGame.unlockFinalPreview();
+});
+document.getElementById('btn-reset').addEventListener('click', () => {
+  currentGame.resetProgress();
+  renderAlbum();
+});
+
+document.getElementById('letter-close').addEventListener('click', closeModals);
+document.getElementById('letter-back').addEventListener('click', closeModals);
+
+// Esc fecha modais abertos
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (
+      !memoryModal.classList.contains('hidden') ||
+      !albumModal.classList.contains('hidden') ||
+      !letterModal.classList.contains('hidden')
+    ) {
+      closeModals();
+    }
+  }
+});
+
+// Controles touch (D-pad)
+const dirVec = {
+  up: [0, -1],
+  down: [0, 1],
+  left: [-1, 0],
+  right: [1, 0],
+};
+
+document.querySelectorAll('.dpad-btn').forEach((btn) => {
+  const dir = btn.dataset.dir;
+  const start = (e) => {
+    e.preventDefault();
+    const [vx, vy] = dirVec[dir];
+    currentGame.setJoystickVector(vx, vy);
+  };
+  const stop = (e) => {
+    e.preventDefault();
+    currentGame.setJoystickVector(0, 0);
+  };
+  btn.addEventListener('pointerdown', start);
+  btn.addEventListener('pointerup', stop);
+  btn.addEventListener('pointerleave', stop);
+  btn.addEventListener('pointercancel', stop);
+});

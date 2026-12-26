@@ -1,0 +1,656 @@
+/* ============================================================================
+   styles.css — Estética Pixel Art Indie Pôr do Sol ("Nosso 2026")
+   ============================================================================ */
+
+:root {
+  --ink: #241521;
+  --plum: #382133;
+  --plum-soft: #4e2f44;
+  --cream: #fdf4e3;
+  --cream-warm: #f5e6cc;
+  --gold: #f6c46a;
+  --gold-bright: #ffe194;
+  --coral: #e56b6f;
+  --coral-deep: #c95259;
+  --sage: #67b083;
+  --text-dark: #331e2b;
+  --text-muted: #765a68;
+  --pixel-font: 'Press Start 2P', 'Courier New', monospace;
+  --body-font: 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--cream);
+  font-family: var(--body-font);
+  user-select: none;
+}
+
+#game-canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  touch-action: none;
+  cursor: pointer;
+}
+
+/* ============================================================================
+   PIXEL FRAMES & BOTÕES
+   ============================================================================ */
+
+.pixel-panel {
+  background: var(--plum);
+  border: 3px solid var(--ink);
+  box-shadow:
+    inset 0 0 0 2px var(--plum-soft),
+    0 6px 0 rgba(20, 10, 18, 0.55);
+}
+
+.pixel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  font-family: var(--pixel-font);
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  background: var(--gold);
+  border: 3px solid var(--ink);
+  box-shadow:
+    inset -3px -3px 0 #d49a44,
+    inset 3px 3px 0 var(--gold-bright),
+    0 4px 0 rgba(20, 10, 18, 0.45);
+  cursor: pointer;
+  transition: transform 0.08s ease, filter 0.12s ease;
+}
+
+.pixel-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.pixel-btn:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset -2px -2px 0 #d49a44,
+    inset 2px 2px 0 var(--gold-bright),
+    0 1px 0 rgba(20, 10, 18, 0.45);
+}
+
+.pixel-btn.secondary {
+  background: var(--cream);
+  color: var(--text-dark);
+  box-shadow:
+    inset -3px -3px 0 #d9c5a5,
+    inset 3px 3px 0 #ffffff,
+    0 4px 0 rgba(20, 10, 18, 0.45);
+}
+
+.pixel-btn.coral {
+  background: var(--coral);
+  color: #fff8f0;
+  box-shadow:
+    inset -3px -3px 0 var(--coral-deep),
+    inset 3px 3px 0 #f49593,
+    0 4px 0 rgba(20, 10, 18, 0.45);
+}
+
+.pixel-btn.hud-btn {
+  padding: 8px 11px;
+  font-size: 9px;
+  background: rgba(56, 33, 51, 0.92);
+  color: var(--cream);
+  box-shadow:
+    inset 0 0 0 2px var(--plum-soft),
+    0 3px 0 rgba(20, 10, 18, 0.5);
+}
+
+.pixel-btn.hud-btn:hover {
+  background: #4b2b44;
+}
+
+/* ============================================================================
+   TELA INICIAL (TITLE SCREEN)
+   ============================================================================ */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: radial-gradient(
+    circle at 50% 35%,
+    rgba(244, 145, 98, 0.36),
+    rgba(36, 21, 33, 0.84) 72%
+  );
+  backdrop-filter: blur(3px);
+  z-index: 30;
+  transition: opacity 0.35s ease;
+}
+
+.overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.title-card {
+  width: 100%;
+  max-width: 560px;
+  padding: 26px 24px 24px;
+  text-align: center;
+  position: relative;
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.title-kicker {
+  font-family: var(--pixel-font);
+  font-size: 9px;
+  color: var(--gold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.title-heading {
+  margin: 0 0 8px;
+  font-family: var(--pixel-font);
+  font-size: clamp(22px, 5vw, 32px);
+  line-height: 1.3;
+  color: var(--cream);
+  text-shadow: 0 4px 0 var(--ink), 0 0 18px rgba(246, 196, 106, 0.35);
+}
+
+.title-subtitle {
+  margin: 0 auto 18px;
+  max-width: 400px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #ebd5c5;
+}
+
+.cover-polaroid {
+  display: inline-block;
+  background: var(--cream);
+  padding: 10px 10px 26px;
+  border: 3px solid var(--ink);
+  box-shadow: 0 10px 22px rgba(15, 8, 14, 0.5);
+  transform: rotate(-2deg);
+  margin: 4px auto 16px;
+  position: relative;
+}
+
+.cover-polaroid::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%) rotate(2deg);
+  width: 68px;
+  height: 18px;
+  background: rgba(246, 196, 106, 0.78);
+  border: 2px solid rgba(36, 21, 33, 0.3);
+}
+
+.cover-polaroid img {
+  display: block;
+  width: 170px;
+  height: 196px;
+  object-fit: cover;
+  object-position: center 22%;
+  border: 2px solid #d9c5a5;
+}
+
+.cover-polaroid figcaption {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-dark);
+}
+
+.cast-strip {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 14px;
+  margin: 6px 0 18px;
+  flex-wrap: wrap;
+}
+
+.cast-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.cast-item canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.cast-item span {
+  font-size: 11px;
+  font-weight: 700;
+  color: #f4decb;
+}
+
+.title-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.title-hint {
+  font-size: 12px;
+  color: #cdb1be;
+  margin-top: 4px;
+}
+
+/* ============================================================================
+   HUD EM JOGO
+   ============================================================================ */
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+#hud.hidden {
+  display: none;
+}
+
+.hud-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hud-status {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 13px;
+  background: rgba(56, 33, 51, 0.9);
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 0 0 2px var(--plum-soft), 0 4px 0 rgba(20, 10, 18, 0.45);
+  cursor: pointer;
+}
+
+.hud-region {
+  font-family: var(--pixel-font);
+  font-size: 9px;
+  color: var(--gold);
+  line-height: 1.4;
+}
+
+.hud-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hud-progress-bar {
+  width: 112px;
+  height: 10px;
+  background: var(--ink);
+  border: 2px solid var(--plum-soft);
+  overflow: hidden;
+}
+
+.hud-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--coral), var(--gold));
+  transition: width 0.35s ease;
+}
+
+.hud-progress-text {
+  font-family: var(--pixel-font);
+  font-size: 9px;
+  color: var(--cream);
+}
+
+.hud-controls {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.hud-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 4px;
+}
+
+/* Prompt contextual de interação */
+#action-prompt {
+  pointer-events: auto;
+  margin: 0 auto;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+#action-prompt.hidden {
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+}
+
+/* D-pad discreto para celular / toque */
+.dpad {
+  pointer-events: auto;
+  display: none;
+  grid-template-columns: repeat(3, 42px);
+  grid-template-rows: repeat(3, 42px);
+  gap: 4px;
+}
+
+.dpad-btn {
+  background: rgba(56, 33, 51, 0.82);
+  border: 2px solid var(--ink);
+  color: var(--cream);
+  font-size: 15px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: none;
+  box-shadow: 0 3px 0 rgba(20, 10, 18, 0.45);
+}
+
+.dpad-btn:active {
+  background: var(--gold);
+  color: var(--ink);
+  transform: translateY(1px);
+}
+
+.dpad-empty {
+  visibility: hidden;
+}
+
+@media (hover: none) and (pointer: coarse), (max-width: 720px) {
+  .dpad {
+    display: grid;
+  }
+}
+
+.hud-shortcuts {
+  font-size: 11px;
+  color: rgba(253, 244, 227, 0.78);
+  background: rgba(36, 21, 33, 0.72);
+  padding: 6px 10px;
+  border: 2px solid rgba(78, 47, 68, 0.75);
+}
+
+@media (max-width: 720px) {
+  .hud-shortcuts {
+    display: none;
+  }
+}
+
+/* ============================================================================
+   MODAL DE MEMÓRIA (ESTILO POLAROID / DIÁRIO)
+   ============================================================================ */
+
+.modal-card {
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--cream);
+  color: var(--text-dark);
+  border: 4px solid var(--ink);
+  box-shadow:
+    inset 0 0 0 3px var(--cream-warm),
+    0 12px 0 rgba(20, 10, 18, 0.55);
+  padding: 22px;
+  position: relative;
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.modal-badge {
+  display: inline-block;
+  font-family: var(--pixel-font);
+  font-size: 9px;
+  background: var(--plum);
+  color: var(--gold);
+  padding: 5px 9px;
+  border: 2px solid var(--ink);
+  margin-bottom: 8px;
+}
+
+.modal-title {
+  margin: 0;
+  font-family: var(--pixel-font);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.modal-meta {
+  margin: 5px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.modal-close {
+  background: var(--cream-warm);
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  font-family: var(--pixel-font);
+  font-size: 11px;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.modal-close:hover {
+  background: var(--coral);
+  color: #fff;
+}
+
+.memory-photo-frame {
+  background: #fffdf8;
+  border: 3px solid var(--ink);
+  padding: 10px 10px 14px;
+  margin: 12px 0 16px;
+  box-shadow: 0 5px 0 rgba(36, 21, 33, 0.16);
+}
+
+.memory-photo-frame img {
+  display: block;
+  width: 100%;
+  max-height: 250px;
+  object-fit: contain;
+  background: #f3e4cb;
+  border: 2px solid #e4d3b8;
+}
+
+.memory-photo-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 164px;
+  padding: 20px;
+  text-align: center;
+  background: linear-gradient(160deg, #f9e6c8 0%, #f3c4a8 55%, #d9a7b8 100%);
+  border: 2px dashed #a88276;
+  color: var(--ink);
+}
+
+.memory-photo-placeholder .big-emoji {
+  font-size: 40px;
+  line-height: 1;
+}
+
+.memory-photo-placeholder .ph-title {
+  font-family: var(--pixel-font);
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.memory-photo-placeholder .ph-sub {
+  font-size: 12px;
+  color: #4f313e;
+  max-width: 310px;
+}
+
+.memory-caption {
+  margin-top: 9px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.memory-story {
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--text-dark);
+  margin: 0 0 18px;
+  white-space: pre-line;
+}
+
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 2px dashed #d6bfa0;
+}
+
+/* ============================================================================
+   ÁLBUM DE MEMÓRIAS (12 MESES)
+   ============================================================================ */
+
+.album-card {
+  max-width: 680px;
+}
+
+.album-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 10px;
+  margin: 14px 0 18px;
+}
+
+.album-item {
+  background: #fffaf0;
+  border: 3px solid var(--ink);
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.12s ease;
+}
+
+.album-item:hover {
+  transform: translateY(-2px);
+  background: #fff2d6;
+}
+
+.album-item.visited {
+  border-color: #2f6b4b;
+  background: #effaf2;
+}
+
+.album-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--pixel-font);
+  font-size: 9px;
+}
+
+.album-item-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.album-item-place {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.album-item-action {
+  margin-top: auto;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--coral-deep);
+}
+
+/* ============================================================================
+   CARTA FINAL
+   ============================================================================ */
+
+.letter-card {
+  max-width: 560px;
+  background: #fff9ed;
+}
+
+.letter-body p {
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0 0 14px;
+  color: var(--text-dark);
+}
+
+.letter-signature {
+  font-family: var(--pixel-font);
+  font-size: 11px;
+  color: var(--coral-deep);
+  text-align: right;
+  margin-top: 18px;
+  line-height: 1.6;
+}
