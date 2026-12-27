@@ -125,6 +125,17 @@ export class Nosso2026Game {
     this.bubbles = [];
     this.nearbyTarget = null;
 
+    this.lightingProgress = this.visited.size / Math.max(1, MEMORIAS.length);
+    this.skyStars = Array.from({ length: 44 }, (_, i) => ({
+      rx: ((i * 73 + 19) % 97) / 97,
+      ry: ((i * 41 + 11) % 61) / 100,
+      size: i % 5 === 0 ? 3 : 2,
+      phase: i * 1.37,
+    }));
+    this.guideTrail = this.computeGuideTrail();
+    this.minimapBase = this.buildMinimapBase();
+    this.minimapCanvas = null;
+
     this.bindInputs();
     this.handleResize();
     window.addEventListener('resize', () => this.handleResize());
@@ -182,6 +193,7 @@ export class Nosso2026Game {
     this.visited.clear();
     this.finalUnlocked = false;
     this.finalOpened = false;
+    this.guideTrail = this.computeGuideTrail();
     this.saveVisited();
     this.callbacks.onProgressChange?.(this.getProgress());
   }
@@ -767,6 +779,7 @@ export class Nosso2026Game {
     if (isNew) {
       this.visited.add(mem.id);
       this.saveVisited();
+      this.guideTrail = this.computeGuideTrail();
       this.spawnHearts((mem.tileX + 0.5) * TILE, (mem.tileY + 0.2) * TILE, 10);
       if (this.visited.size >= MEMORIAS.length && !this.finalUnlocked) {
         this.finalUnlocked = true;
@@ -828,6 +841,8 @@ export class Nosso2026Game {
 
   update(dt) {
     this.time += dt;
+    const targetLight = this.visited.size / Math.max(1, MEMORIAS.length);
+    this.lightingProgress += (targetLight - this.lightingProgress) * Math.min(1, dt * 1.4);
     this.updateAmbientParticles(dt);
     this.updateFxParticles(dt);
     this.updateBubbles(dt);
@@ -1188,11 +1203,12 @@ export class Nosso2026Game {
       }
     }
 
-    // 2. Decorações planas de chão (piquenique, canteiros de plantinhas)
+    // 2. Decorações planas de chão (piquenique, canteiros de plantinhas) e trilha iluminada
     for (const d of this.decorations) {
       if (d.type === 'picnic') this.drawPicnic(ctx, d.x, d.y);
       else if (d.type === 'crops') this.drawCrops(ctx, d.x, d.y);
     }
+    this.drawGuideTrail(ctx);
 
     // 3. Y-Sorted Objects
     const drawList = [];
@@ -1275,16 +1291,12 @@ export class Nosso2026Game {
 
     ctx.restore();
 
-    // 6. Iluminação dourada suave de fim de tarde Stardew Valley (sutil, preservando cores vivas!)
-    const grad = ctx.createLinearGradient(0, 0, 0, this.viewH);
-    grad.addColorStop(0, 'rgba(255, 196, 110, 0.08)');
-    grad.addColorStop(0.65, 'rgba(255, 180, 100, 0.03)');
-    grad.addColorStop(1, 'rgba(72, 34, 24, 0.10)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, this.viewW, this.viewH);
+    // 6. Ciclo de iluminação dinâmico (Amanhecer -> Pôr do Sol -> Noite Estrelada)
+    this.drawAtmosphereOverlay(ctx);
 
     if (this.started && !this.paused) {
       this.drawGuidePointer(ctx, camLeft, camTop);
+      this.renderMinimap(camLeft, camTop);
     }
   }
 
@@ -2179,24 +2191,337 @@ export class Nosso2026Game {
   }
 
   drawWarmLights(ctx) {
+    const p = this.lightingProgress || 0;
+    // Intensidade das lanternas cresce conforme o dia vira pôr do sol e noite estrelada
+    const lampBoost = 0.45 + p * 1.05;
+    const lampRadius = 48 + p * 26;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (const l of this.lamps) {
-      const g = ctx.createRadialGradient(l.x, l.y - 34, 4, l.x, l.y - 34, 54);
-      g.addColorStop(0, 'rgba(255, 222, 130, 0.28)');
+      const g = ctx.createRadialGradient(l.x, l.y - 34, 4, l.x, l.y - 34, lampRadius);
+      g.addColorStop(0, `rgba(255, 222, 130, ${Math.min(0.62, 0.24 * lampBoost)})`);
       g.addColorStop(1, 'rgba(255, 222, 130, 0)');
       ctx.fillStyle = g;
-      ctx.fillRect(l.x - 54, l.y - 88, 108, 108);
+      ctx.fillRect(l.x - lampRadius, l.y - 34 - lampRadius, lampRadius * 2, lampRadius * 2);
     }
-    const fx = 15.5 * TILE;
-    const fy = 20.0 * TILE - 8;
-    const r = 78 + Math.sin(this.time * 10) * 6;
+
+    // Fogueira da Cabana (posição atualizada no mapa 76x58)
+    const fx = 14.5 * TILE;
+    const fy = 31.2 * TILE - 8;
+    const r = 74 + p * 24 + Math.sin(this.time * 10) * 6;
     const fg = ctx.createRadialGradient(fx, fy, 6, fx, fy, r);
-    fg.addColorStop(0, 'rgba(255, 175, 82, 0.38)');
+    fg.addColorStop(0, `rgba(255, 175, 82, ${Math.min(0.65, 0.32 + p * 0.25)})`);
     fg.addColorStop(1, 'rgba(255, 120, 40, 0)');
     ctx.fillStyle = fg;
     ctx.fillRect(fx - r, fy - r, r * 2, r * 2);
+
+    // Brilho quentinho da Árvore de Natal iluminada
+    const xmx = 55.2 * TILE;
+    const xmy = 12.6 * TILE - 34;
+    const xr = 64 + p * 34 + Math.sin(this.time * 4) * 5;
+    const xg = ctx.createRadialGradient(xmx, xmy, 6, xmx, xmy, xr);
+    xg.addColorStop(0, `rgba(255, 228, 138, ${Math.min(0.62, 0.22 + p * 0.34)})`);
+    xg.addColorStop(0.55, `rgba(255, 150, 120, ${Math.min(0.28, 0.08 + p * 0.16)})`);
+    xg.addColorStop(1, 'rgba(255, 200, 110, 0)');
+    ctx.fillStyle = xg;
+    ctx.fillRect(xmx - xr, xmy - xr, xr * 2, xr * 2);
     ctx.restore();
+  }
+
+  drawAtmosphereOverlay(ctx) {
+    const p = this.lightingProgress || 0;
+    const lerp = (a, b, t) => a + (b - a) * t;
+
+    let topColor;
+    let midColor;
+    let botColor;
+    if (p <= 0.35) {
+      // Amanhecer / Manhã ensolarada (#01 -> #12)
+      const t = p / 0.35;
+      topColor = `rgba(${Math.round(lerp(255, 255, t))}, ${Math.round(lerp(232, 198, t))}, ${Math.round(lerp(185, 115, t))}, ${lerp(0.09, 0.10, t).toFixed(3)})`;
+      midColor = `rgba(255, 220, 150, ${lerp(0.03, 0.04, t).toFixed(3)})`;
+      botColor = `rgba(${Math.round(lerp(255, 120, t))}, ${Math.round(lerp(185, 62, t))}, ${Math.round(lerp(130, 38, t))}, ${lerp(0.06, 0.10, t).toFixed(3)})`;
+    } else if (p <= 0.7) {
+      // Tarde dourada / Pôr do sol Stardew (#12 -> #24)
+      const t = (p - 0.35) / 0.35;
+      topColor = `rgba(${Math.round(lerp(255, 110, t))}, ${Math.round(lerp(190, 74, t))}, ${Math.round(lerp(110, 132, t))}, ${lerp(0.11, 0.19, t).toFixed(3)})`;
+      midColor = `rgba(${Math.round(lerp(255, 180, t))}, ${Math.round(lerp(156, 102, t))}, ${Math.round(lerp(88, 125, t))}, ${lerp(0.05, 0.10, t).toFixed(3)})`;
+      botColor = `rgba(${Math.round(lerp(120, 48, t))}, ${Math.round(lerp(52, 34, t))}, ${Math.round(lerp(34, 78, t))}, ${lerp(0.11, 0.17, t).toFixed(3)})`;
+    } else {
+      // Entardecer mágico -> Noite estrelada aconchegante (#24 -> #34 e Mirante)
+      const t = Math.min(1, (p - 0.7) / 0.3);
+      topColor = `rgba(${Math.round(lerp(110, 26, t))}, ${Math.round(lerp(74, 34, t))}, ${Math.round(lerp(132, 82, t))}, ${lerp(0.19, 0.31, t).toFixed(3)})`;
+      midColor = `rgba(${Math.round(lerp(180, 44, t))}, ${Math.round(lerp(102, 52, t))}, ${Math.round(lerp(125, 104, t))}, ${lerp(0.10, 0.19, t).toFixed(3)})`;
+      botColor = `rgba(${Math.round(lerp(48, 22, t))}, ${Math.round(lerp(34, 24, t))}, ${Math.round(lerp(78, 62, t))}, ${lerp(0.17, 0.25, t).toFixed(3)})`;
+    }
+
+    const grad = ctx.createLinearGradient(0, 0, 0, this.viewH);
+    grad.addColorStop(0, topColor);
+    grad.addColorStop(0.6, midColor);
+    grad.addColorStop(1, botColor);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, this.viewW, this.viewH);
+
+    // Estrelinhas cintilantes quando chega no entardecer/noite estrelada
+    if (p > 0.62 && this.skyStars) {
+      const starStrength = Math.min(1, (p - 0.62) / 0.32);
+      for (const s of this.skyStars) {
+        const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(this.time * 2.6 + s.phase));
+        const alpha = starStrength * tw * 0.78;
+        if (alpha < 0.05) continue;
+        const sx = Math.round(s.rx * this.viewW);
+        const sy = Math.round(s.ry * this.viewH);
+        ctx.fillStyle = `rgba(255, 248, 214, ${alpha.toFixed(3)})`;
+        ctx.fillRect(sx, sy, s.size, s.size);
+        if (s.size >= 3 && tw > 0.75) {
+          ctx.fillStyle = `rgba(255, 236, 170, ${(alpha * 0.5).toFixed(3)})`;
+          ctx.fillRect(sx - 2, sy + 1, 7, 1);
+          ctx.fillRect(sx + 1, sy - 2, 1, 7);
+        }
+      }
+    }
+  }
+
+  // ==========================================================================
+  // TRILHA ILUMINADA ATÉ O PRÓXIMO OBJETIVO
+  // ==========================================================================
+
+  computeGuideTrail() {
+    const nextIdx = this.getNextRequiredIndex();
+    let startTx;
+    let startTy;
+    let goalTx;
+    let goalTy;
+
+    if (nextIdx >= MEMORIAS.length) {
+      const last = MEMORIAS[MEMORIAS.length - 1];
+      startTx = last.tileX;
+      startTy = last.tileY;
+      goalTx = Math.round(SHRINE_TX);
+      goalTy = Math.round(SHRINE_TY);
+    } else if (nextIdx === 0) {
+      startTx = 19;
+      startTy = 50;
+      goalTx = MEMORIAS[0].tileX;
+      goalTy = MEMORIAS[0].tileY;
+    } else {
+      startTx = MEMORIAS[nextIdx - 1].tileX;
+      startTy = MEMORIAS[nextIdx - 1].tileY;
+      goalTx = MEMORIAS[nextIdx].tileX;
+      goalTy = MEMORIAS[nextIdx].tileY;
+    }
+
+    // Busca ponderada (Dijkstra leve) preferindo a estradinha (T_PATH, T_WOOD, T_STONE)
+    const size = MAP_W * MAP_H;
+    const dist = new Float32Array(size).fill(Infinity);
+    const prev = new Int32Array(size).fill(-1);
+    const startId = startTy * MAP_W + startTx;
+    const goalId = goalTy * MAP_W + goalTx;
+    dist[startId] = 0;
+
+    const queue = [{ id: startId, d: 0 }];
+    const dirs = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ];
+
+    while (queue.length > 0) {
+      let bestPos = 0;
+      for (let i = 1; i < queue.length; i++) {
+        if (queue[i].d < queue[bestPos].d) bestPos = i;
+      }
+      const cur = queue.splice(bestPos, 1)[0];
+      if (cur.id === goalId) break;
+      if (cur.d > dist[cur.id]) continue;
+
+      const cx = cur.id % MAP_W;
+      const cy = Math.floor(cur.id / MAP_W);
+      for (const [dx, dy] of dirs) {
+        const nx = cx + dx;
+        const ny = cy + dy;
+        if (nx < 1 || ny < 1 || nx >= MAP_W - 1 || ny >= MAP_H - 1) continue;
+        const code = this.map[ny][nx];
+        if (code === T_WATER) continue;
+        const nid = ny * MAP_W + nx;
+        const isRoad = code === T_PATH || code === T_WOOD || code === T_STONE || code === T_SAND;
+        const stepCost = isRoad ? 1 : 6;
+        const nd = cur.d + stepCost;
+        if (nd < dist[nid]) {
+          dist[nid] = nd;
+          prev[nid] = cur.id;
+          queue.push({ id: nid, d: nd });
+        }
+      }
+    }
+
+    if (prev[goalId] === -1) return [];
+    const tiles = [];
+    let cur = goalId;
+    while (cur !== -1) {
+      tiles.push({
+        x: (cur % MAP_W + 0.5) * TILE,
+        y: (Math.floor(cur / MAP_W) + 0.5) * TILE,
+      });
+      if (cur === startId) break;
+      cur = prev[cur];
+    }
+    tiles.reverse();
+    return tiles;
+  }
+
+  drawGuideTrail(ctx) {
+    if (!this.guideTrail || this.guideTrail.length < 2) return;
+    const boost = 0.72 + (this.lightingProgress || 0) * 0.45;
+    for (let i = 1; i < this.guideTrail.length - 1; i++) {
+      const pt = this.guideTrail[i];
+      const wave = 0.5 + 0.5 * Math.sin(this.time * 4.2 - i * 0.65);
+      const alpha = Math.min(0.95, (0.24 + wave * 0.48) * boost);
+      const radius = 5 + wave * 4;
+
+      // Pedrinha / halo dourado suave na estradinha
+      const g = ctx.createRadialGradient(pt.x, pt.y, 1, pt.x, pt.y, radius * 2.1);
+      g.addColorStop(0, `rgba(255, 240, 165, ${alpha.toFixed(3)})`);
+      g.addColorStop(1, 'rgba(255, 210, 90, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(pt.x - radius * 2.1, pt.y - radius * 2.1, radius * 4.2, radius * 4.2);
+
+      // Núcleo pixelado brilhante
+      ctx.fillStyle = `rgba(255, 248, 200, ${Math.min(1, alpha + 0.2).toFixed(3)})`;
+      ctx.fillRect(Math.round(pt.x - 2), Math.round(pt.y - 2), 4, 4);
+
+      // Vagalume flutuando de vez em quando ao longo do caminho
+      if (i % 2 === 0) {
+        const fx = Math.round(pt.x + Math.sin(this.time * 2.1 + i * 1.7) * 8);
+        const fy = Math.round(pt.y - 8 - Math.abs(Math.cos(this.time * 2.6 + i)) * 8);
+        ctx.fillStyle = `rgba(255, 246, 170, ${(alpha * 0.85).toFixed(3)})`;
+        ctx.fillRect(fx, fy, 3, 3);
+      }
+    }
+  }
+
+  // ==========================================================================
+  // MINIMAPA CLICÁVEL
+  // ==========================================================================
+
+  buildMinimapBase() {
+    const scale = 2;
+    const c = document.createElement('canvas');
+    c.width = MAP_W * scale;
+    c.height = MAP_H * scale;
+    const ctx = c.getContext('2d');
+    const palette = {
+      [T_SUMMER]: '#6ec035',
+      [T_AUTUMN]: '#d98f2b',
+      [T_WINTER]: '#3e7455',
+      [T_SPRING]: '#78c942',
+      [T_SAND]: '#f0cf8c',
+      [T_WATER]: '#3c85b8',
+      [T_PATH]: '#d4a359',
+      [T_WOOD]: '#9c5a2b',
+      [T_STONE]: '#c9beae',
+    };
+    for (let ty = 0; ty < MAP_H; ty++) {
+      for (let tx = 0; tx < MAP_W; tx++) {
+        ctx.fillStyle = palette[this.map[ty][tx]] || '#6ec035';
+        ctx.fillRect(tx * scale, ty * scale, scale, scale);
+      }
+    }
+    // Prédios no minimapa
+    for (const b of this.buildings) {
+      ctx.fillStyle = b.type === 'gazebo' ? '#ffd166' : '#733819';
+      ctx.fillRect(
+        Math.round((b.x / TILE) * scale),
+        Math.round((b.y / TILE) * scale),
+        Math.max(4, Math.round((b.w / TILE) * scale)),
+        Math.max(4, Math.round((b.h / TILE) * scale))
+      );
+    }
+    return c;
+  }
+
+  attachMinimap(canvasEl) {
+    this.minimapCanvas = canvasEl;
+    if (canvasEl && this.minimapBase) {
+      canvasEl.width = this.minimapBase.width;
+      canvasEl.height = this.minimapBase.height;
+    }
+  }
+
+  renderMinimap(camLeft, camTop) {
+    if (!this.minimapCanvas || !this.minimapBase) return;
+    const ctx = this.minimapCanvas.getContext('2d');
+    const scale = this.minimapBase.width / MAP_W;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(this.minimapBase, 0, 0);
+
+    // Retângulo suave da área visível da câmera
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(
+      (camLeft / TILE) * scale,
+      (camTop / TILE) * scale,
+      (this.viewW / TILE) * scale,
+      (this.viewH / TILE) * scale
+    );
+
+    const nextIdx = this.getNextRequiredIndex();
+
+    // Marcadores das 34 memórias
+    MEMORIAS.forEach((mem, idx) => {
+      const mx = (mem.tileX + 0.5) * scale;
+      const my = (mem.tileY + 0.5) * scale;
+      if (this.visited.has(mem.id)) {
+        ctx.fillStyle = '#4ad63c';
+        ctx.fillRect(Math.round(mx - 1.5), Math.round(my - 1.5), 3, 3);
+      } else if (idx === nextIdx) {
+        const pulse = 2.6 + Math.sin(this.time * 6) * 1.1;
+        ctx.fillStyle = 'rgba(255, 209, 102, 0.45)';
+        ctx.beginPath();
+        ctx.arc(mx, my, pulse + 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffd166';
+        ctx.beginPath();
+        ctx.arc(mx, my, pulse, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = 'rgba(74, 33, 11, 0.55)';
+        ctx.fillRect(Math.round(mx - 1), Math.round(my - 1), 2, 2);
+      }
+    });
+
+    // Mirante de 2026
+    const sx = SHRINE_TX * scale;
+    const sy = SHRINE_TY * scale;
+    if (this.finalUnlocked && !this.finalOpened) {
+      const sp = 3 + Math.sin(this.time * 6) * 1.2;
+      ctx.fillStyle = '#ff6b6b';
+      ctx.beginPath();
+      ctx.arc(sx, sy, sp, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Posição atual do casal (líder)
+    const lead = this.getLeader();
+    const lx = (lead.x / TILE) * scale;
+    const ly = (lead.y / TILE) * scale;
+    ctx.fillStyle = '#4a210b';
+    ctx.beginPath();
+    ctx.arc(lx, ly, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(lx, ly, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  navigateFromMinimap(normX, normY) {
+    if (!this.started || this.paused) return;
+    const wx = Math.max(TILE, Math.min((MAP_W - 1) * TILE, normX * MAP_W * TILE));
+    const wy = Math.max(TILE, Math.min((MAP_H - 1) * TILE, normY * MAP_H * TILE));
+    this.clickTarget = { x: wx, y: wy, autoInteract: null };
+    this.spawnClickRipple(wx, wy);
   }
 
   drawParticles(ctx) {

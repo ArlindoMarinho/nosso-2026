@@ -1048,3 +1048,205 @@ body {
   margin-top: 16px;
   line-height: 1.6;
 }
+
+/* ==========================================================================
+   MINIMAPA CLICÁVEL NO HUD
+   ========================================================================== */
+.minimap-box {
+  position: fixed;
+  top: 76px;
+  left: 14px;
+  z-index: 22;
+  background: var(--parchment);
+  border: 3px solid var(--wood-dark);
+  box-shadow: 0 5px 0 rgba(56, 26, 10, 0.35), inset 0 0 0 2px var(--wood-light);
+  padding: 5px;
+  pointer-events: auto;
+  user-select: none;
+}
+
+.minimap-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 4px;
+  font-family: var(--pixel-font);
+  font-size: 8px;
+  color: var(--wood-dark);
+}
+
+.minimap-toggle {
+  width: 20px;
+  height: 18px;
+  border: 2px solid var(--wood-dark);
+  background: #f5d89e;
+  color: var(--wood-dark);
+  font-weight: 900;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.minimap-body.collapsed {
+  display: none;
+}
+
+#minimap-canvas {
+  display: block;
+  width: 152px;
+  height: 116px;
+  image-rendering: pixelated;
+  border: 2px solid var(--wood-dark);
+  cursor: crosshair;
+  background: #3c85b8;
+}
+
+.minimap-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+
+.minimap-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.minimap-legend i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid var(--wood-dark);
+}
+
+.minimap-legend .dot-done { background: #4ad63c; }
+.minimap-legend .dot-next { background: #ffd166; }
+.minimap-legend .dot-you { background: #ffffff; }
+
+@media (max-width: 680px) {
+  .minimap-box {
+    top: 72px;
+    left: 10px;
+    padding: 4px;
+  }
+  #minimap-canvas {
+    width: 114px;
+    height: 87px;
+  }
+  .minimap-legend {
+    font-size: 9px;
+  }
+}
+
+/* ==========================================================================
+   MODO FOTO / LIGHTBOX EM TELA CHEIA
+   ========================================================================== */
+.photo-zoom-wrap {
+  position: relative;
+  cursor: zoom-in;
+}
+
+.photo-zoomable {
+  cursor: zoom-in;
+}
+
+.photo-zoom-badge {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 4px 8px;
+  background: rgba(74, 33, 11, 0.82);
+  color: #fff5d6;
+  font-size: 11px;
+  font-weight: 800;
+  border: 2px solid #f2c47d;
+  pointer-events: none;
+}
+
+.lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(18, 10, 6, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.lightbox-overlay.hidden {
+  display: none;
+}
+
+.lightbox-figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 92vw;
+  max-height: 90vh;
+}
+
+#lightbox-img {
+  max-width: 90vw;
+  max-height: 80vh;
+  object-fit: contain;
+  border: 4px solid #fce4b0;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);
+  background: #1b120c;
+}
+
+.lightbox-caption {
+  color: #fff5d6;
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
+}
+
+.lightbox-close {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  width: 42px;
+  height: 42px;
+  border: 3px solid #fce4b0;
+  background: #7b3f19;
+  color: #fff5d6;
+  font-size: 18px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.lightbox-nav {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 46px;
+  height: 46px;
+  border: 3px solid #fce4b0;
+  background: rgba(123, 63, 25, 0.9);
+  color: #fff5d6;
+  font-size: 18px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.lightbox-nav.hidden {
+  display: none;
+}
+
+.lightbox-prev { left: 16px; }
+.lightbox-next { right: 16px; }
+

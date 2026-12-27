@@ -102,6 +102,68 @@ dialogueBox.addEventListener('click', () => {
   dialogueBox.classList.add('hidden');
 });
 
+const lightboxModal = document.getElementById('lightbox-modal');
+const lightboxImg = document.getElementById('lightbox-img');
+const lightboxCaption = document.getElementById('lightbox-caption');
+const lightboxPrev = document.getElementById('lightbox-prev');
+const lightboxNext = document.getElementById('lightbox-next');
+const lightboxClose = document.getElementById('lightbox-close');
+
+let lightboxState = null;
+
+function renderLightbox() {
+  if (!lightboxState) return;
+  const { fotos, idx, title } = lightboxState;
+  lightboxImg.src = fotos[idx];
+  lightboxImg.alt = title;
+  lightboxCaption.textContent = fotos.length > 1 ? `${title} · ${idx + 1} / ${fotos.length}` : title;
+  lightboxPrev.classList.toggle('hidden', fotos.length <= 1);
+  lightboxNext.classList.toggle('hidden', fotos.length <= 1);
+}
+
+function openLightbox(fotos, startIdx, title) {
+  if (!fotos || fotos.length === 0) return;
+  lightboxState = { fotos, idx: startIdx || 0, title };
+  renderLightbox();
+  lightboxModal.classList.remove('hidden');
+}
+
+function closeLightbox() {
+  lightboxState = null;
+  lightboxModal.classList.add('hidden');
+}
+
+function stepLightbox(delta) {
+  if (!lightboxState || lightboxState.fotos.length <= 1) return;
+  lightboxState.idx = (lightboxState.idx + delta + lightboxState.fotos.length) % lightboxState.fotos.length;
+  renderLightbox();
+}
+
+lightboxClose?.addEventListener('click', closeLightbox);
+lightboxPrev?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  stepLightbox(-1);
+});
+lightboxNext?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  stepLightbox(1);
+});
+lightboxModal?.addEventListener('click', (e) => {
+  if (e.target === lightboxModal) closeLightbox();
+});
+
+// Suporte a swipe (arrastar o dedo) no lightbox em celular
+let lbTouchX = null;
+lightboxModal?.addEventListener('touchstart', (e) => {
+  if (e.touches.length === 1) lbTouchX = e.touches[0].clientX;
+}, { passive: true });
+lightboxModal?.addEventListener('touchend', (e) => {
+  if (lbTouchX === null || !lightboxState) return;
+  const dx = e.changedTouches[0].clientX - lbTouchX;
+  lbTouchX = null;
+  if (Math.abs(dx) > 40) stepLightbox(dx < 0 ? 1 : -1);
+}, { passive: true });
+
 let activeGallery = null;
 
 function openMemoryModal(mem) {
@@ -129,10 +191,20 @@ function openMemoryModal(mem) {
       : [];
 
   if (fotos.length === 1) {
+    const wrap = document.createElement('div');
+    wrap.className = 'photo-zoom-wrap';
+    wrap.title = 'Clique para ampliar em tela cheia';
     const img = document.createElement('img');
     img.src = fotos[0];
     img.alt = mem.titulo;
-    media.appendChild(img);
+    img.className = 'photo-zoomable';
+    const badge = document.createElement('span');
+    badge.className = 'photo-zoom-badge';
+    badge.textContent = '🔍 Ampliar';
+    wrap.appendChild(img);
+    wrap.appendChild(badge);
+    wrap.addEventListener('click', () => openLightbox(fotos, 0, mem.titulo));
+    media.appendChild(wrap);
   } else if (fotos.length > 1) {
     let idx = 0;
     const stage = document.createElement('div');
@@ -141,6 +213,13 @@ function openMemoryModal(mem) {
     const mainImg = document.createElement('img');
     mainImg.src = fotos[0];
     mainImg.alt = `${mem.titulo} (1/${fotos.length})`;
+    mainImg.className = 'photo-zoomable';
+    mainImg.title = 'Clique para ampliar em tela cheia';
+    mainImg.addEventListener('click', () => openLightbox(fotos, idx, mem.titulo));
+
+    const zoomBadge = document.createElement('span');
+    zoomBadge.className = 'photo-zoom-badge';
+    zoomBadge.textContent = '🔍 Ampliar';
 
     const prevBtn = document.createElement('button');
     prevBtn.type = 'button';
@@ -159,6 +238,7 @@ function openMemoryModal(mem) {
     counter.textContent = `1 / ${fotos.length}`;
 
     stage.appendChild(mainImg);
+    stage.appendChild(zoomBadge);
     stage.appendChild(prevBtn);
     stage.appendChild(nextBtn);
     stage.appendChild(counter);
@@ -207,6 +287,7 @@ function openMemoryModal(mem) {
 }
 
 function closeModals() {
+  closeLightbox();
   activeGallery = null;
   memoryModal.classList.add('hidden');
   albumModal.classList.add('hidden');
@@ -421,12 +502,24 @@ document.getElementById('letter-back').addEventListener('click', closeModals);
 
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
+    if (lightboxState && !lightboxModal.classList.contains('hidden')) {
+      closeLightbox();
+      return;
+    }
     if (
       !memoryModal.classList.contains('hidden') ||
       !albumModal.classList.contains('hidden') ||
       !letterModal.classList.contains('hidden')
     ) {
       closeModals();
+    }
+  } else if (lightboxState && !lightboxModal.classList.contains('hidden')) {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      stepLightbox(-1);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      stepLightbox(1);
     }
   } else if (activeGallery && !memoryModal.classList.contains('hidden')) {
     if (e.key === 'ArrowLeft') {
@@ -438,6 +531,29 @@ window.addEventListener('keydown', (e) => {
     }
   }
 });
+
+// Minimapa clicável no HUD
+const minimapCanvas = document.getElementById('minimap-canvas');
+const minimapBody = document.getElementById('minimap-body');
+const minimapToggle = document.getElementById('minimap-toggle');
+
+if (minimapCanvas) {
+  currentGame.attachMinimap(minimapCanvas);
+  minimapCanvas.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    const rect = minimapCanvas.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width;
+    const ny = (e.clientY - rect.top) / rect.height;
+    currentGame.navigateFromMinimap(nx, ny);
+  });
+}
+
+if (minimapToggle && minimapBody) {
+  minimapToggle.addEventListener('click', () => {
+    const collapsed = minimapBody.classList.toggle('collapsed');
+    minimapToggle.textContent = collapsed ? '+' : '−';
+  });
+}
 
 const dirVec = {
   up: [0, -1],

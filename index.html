@@ -131,6 +131,22 @@
       </div>
     </div>
 
+    <!-- MINIMAPA CLICÁVEL -->
+    <aside id="minimap-box" class="minimap-box" aria-label="Minimapa clicável">
+      <div class="minimap-header">
+        <span>🗺️ MAPA</span>
+        <button id="minimap-toggle" class="minimap-toggle" type="button" title="Recolher ou expandir minimapa">−</button>
+      </div>
+      <div id="minimap-body" class="minimap-body">
+        <canvas id="minimap-canvas" width="152" height="116" title="Clique no mapa para caminhar até lá"></canvas>
+        <div class="minimap-legend">
+          <span><i class="dot-done"></i>Feitas</span>
+          <span><i class="dot-next"></i>Próxima</span>
+          <span><i class="dot-you"></i>Vocês</span>
+        </div>
+      </div>
+    </aside>
+
     <div class="hud-bottom-stack">
       <!-- Caixa de Diálogo Stardew Valley com Retrato 16-Bit -->
       <div id="dialogue-box" class="dialogue-box hidden" role="status" title="Clique para fechar">
@@ -234,6 +250,17 @@
         <button id="letter-back" class="pixel-btn green" type="button">✨ CONTINUAR PASSEANDO</button>
       </div>
     </article>
+  </div>
+
+  <!-- LIGHTBOX / TELA CHEIA PARA FOTOS -->
+  <div id="lightbox-modal" class="lightbox-overlay hidden" role="dialog" aria-modal="true" aria-label="Foto em tela cheia">
+    <button id="lightbox-close" class="lightbox-close" type="button" aria-label="Fechar tela cheia">✕</button>
+    <button id="lightbox-prev" class="lightbox-nav lightbox-prev hidden" type="button" aria-label="Foto anterior">◀</button>
+    <figure class="lightbox-figure">
+      <img id="lightbox-img" src="" alt="" />
+      <figcaption id="lightbox-caption" class="lightbox-caption"></figcaption>
+    </figure>
+    <button id="lightbox-next" class="lightbox-nav lightbox-next hidden" type="button" aria-label="Próxima foto">▶</button>
   </div>
 
   <script type="module" src="main.js"></script>
