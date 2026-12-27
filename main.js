@@ -63,6 +63,8 @@ dialogueBox.addEventListener('click', () => {
   dialogueBox.classList.add('hidden');
 });
 
+let activeGallery = null;
+
 function openMemoryModal(mem) {
   dialogueBox.classList.add('hidden');
   const regMap = {
@@ -79,18 +81,85 @@ function openMemoryModal(mem) {
 
   const media = document.getElementById('mem-media');
   media.innerHTML = '';
-  if (mem.foto) {
+  activeGallery = null;
+
+  const fotos = Array.isArray(mem.fotos) && mem.fotos.length > 0
+    ? mem.fotos
+    : mem.foto
+      ? [mem.foto]
+      : [];
+
+  if (fotos.length === 1) {
     const img = document.createElement('img');
-    img.src = mem.foto;
+    img.src = fotos[0];
     img.alt = mem.titulo;
     media.appendChild(img);
+  } else if (fotos.length > 1) {
+    let idx = 0;
+    const stage = document.createElement('div');
+    stage.className = 'gallery-stage';
+
+    const mainImg = document.createElement('img');
+    mainImg.src = fotos[0];
+    mainImg.alt = `${mem.titulo} (1/${fotos.length})`;
+
+    const prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
+    prevBtn.className = 'gallery-nav gallery-prev';
+    prevBtn.setAttribute('aria-label', 'Foto anterior');
+    prevBtn.textContent = '◀';
+
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.className = 'gallery-nav gallery-next';
+    nextBtn.setAttribute('aria-label', 'Próxima foto');
+    nextBtn.textContent = '▶';
+
+    const counter = document.createElement('div');
+    counter.className = 'gallery-counter';
+    counter.textContent = `1 / ${fotos.length}`;
+
+    stage.appendChild(mainImg);
+    stage.appendChild(prevBtn);
+    stage.appendChild(nextBtn);
+    stage.appendChild(counter);
+    media.appendChild(stage);
+
+    const thumbs = document.createElement('div');
+    thumbs.className = 'gallery-thumbs';
+    const thumbBtns = fotos.map((src, i) => {
+      const tb = document.createElement('button');
+      tb.type = 'button';
+      tb.className = `gallery-thumb${i === 0 ? ' active' : ''}`;
+      tb.setAttribute('aria-label', `Ver foto ${i + 1}`);
+      const ti = document.createElement('img');
+      ti.src = src;
+      ti.alt = `${mem.titulo} ${i + 1}`;
+      tb.appendChild(ti);
+      tb.addEventListener('click', () => goTo(i));
+      thumbs.appendChild(tb);
+      return tb;
+    });
+    media.appendChild(thumbs);
+
+    const goTo = (nextIdx) => {
+      idx = (nextIdx + fotos.length) % fotos.length;
+      mainImg.src = fotos[idx];
+      mainImg.alt = `${mem.titulo} (${idx + 1}/${fotos.length})`;
+      counter.textContent = `${idx + 1} / ${fotos.length}`;
+      thumbBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
+    };
+
+    prevBtn.addEventListener('click', () => goTo(idx - 1));
+    nextBtn.addEventListener('click', () => goTo(idx + 1));
+    activeGallery = { prev: () => goTo(idx - 1), next: () => goTo(idx + 1) };
   } else {
     const ph = document.createElement('div');
     ph.className = 'memory-photo-placeholder';
     ph.innerHTML = `
       <div class="big-emoji">${mem.emoji || '📷'}</div>
       <div class="ph-title">ESPAÇO PARA FOTO DE ${mem.mes}</div>
-      <div class="ph-sub">Coloque sua foto em <strong>fotos/${mem.id}.jpg</strong> e atualize o campo <code>foto</code> em <strong>dados.js</strong></div>
+      <div class="ph-sub">Coloque sua foto em <strong>fotos/${mem.id}.jpg</strong> e atualize o campo <code>fotos</code> em <strong>dados.js</strong></div>
     `;
     media.appendChild(ph);
   }
@@ -99,6 +168,7 @@ function openMemoryModal(mem) {
 }
 
 function closeModals() {
+  activeGallery = null;
   memoryModal.classList.add('hidden');
   albumModal.classList.add('hidden');
   letterModal.classList.add('hidden');
@@ -116,6 +186,8 @@ function renderAlbum() {
 
   for (const mem of MEMORIAS) {
     const isVisited = visitedSet.has(mem.id);
+    const photoCount = Array.isArray(mem.fotos) ? mem.fotos.length : mem.foto ? 1 : 0;
+    const photoLabel = photoCount > 1 ? `📷 ${photoCount} fotos` : '📷 1 foto';
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `album-item${isVisited ? ' visited' : ''}`;
@@ -124,8 +196,8 @@ function renderAlbum() {
         <span>${mem.emoji || '✨'} ${mem.mes}</span>
         <span>${isVisited ? '✓' : '🔒'}</span>
       </div>
-      <div class="album-item-title">${isVisited ? mem.titulo : 'Memória esperando você...'}</div>
-      <div class="album-item-place">${mem.local}</div>
+      <div class="album-item-title">${isVisited ? mem.titulo : `Memória ${mem.mes} esperando você...`}</div>
+      <div class="album-item-place">${mem.local} · ${photoLabel}</div>
       <div class="album-item-action">${isVisited ? 'Reabrir / Ir até lá →' : 'Ir até lá no mapa →'}</div>
     `;
     btn.addEventListener('click', () => {
@@ -311,6 +383,14 @@ window.addEventListener('keydown', (e) => {
       !letterModal.classList.contains('hidden')
     ) {
       closeModals();
+    }
+  } else if (activeGallery && !memoryModal.classList.contains('hidden')) {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      activeGallery.prev();
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      activeGallery.next();
     }
   }
 });

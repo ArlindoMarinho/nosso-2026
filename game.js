@@ -141,7 +141,9 @@ export class Nosso2026Game {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return [];
       const arr = JSON.parse(raw);
-      return Array.isArray(arr) ? arr : [];
+      if (!Array.isArray(arr)) return [];
+      const validIds = new Set(MEMORIAS.map((m) => m.id));
+      return arr.filter((id) => validIds.has(id));
     } catch {
       return [];
     }
@@ -618,7 +620,7 @@ export class Nosso2026Game {
         this.callbacks.onDialogue?.({
           speakerKey: 'ventinho',
           speakerName: CONFIG.casal.ele.nome,
-          text: 'Todas as 12 memórias foram encontradas! Suba até o Mirante de 2026 para ler a nossa carta final! 💌',
+          text: `Todas as ${MEMORIAS.length} memórias foram encontradas! Suba até o Mirante de 2026 para ler a nossa carta final! 💌`,
         });
       }
       this.callbacks.onProgressChange?.(this.getProgress());
