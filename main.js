@@ -182,31 +182,48 @@ function updateHud(progress) {
       : `★ ${CONFIG.casal.ele.nome}`;
 }
 
+let titleCastTimer = null;
+
 function renderTitleCast(sprites) {
   const strip = document.getElementById('cast-strip');
   const items = [
-    { sprite: sprites.capivara.right[0], label: CONFIG.casal.ela.pet },
-    { sprite: sprites.brilhinho.down[0], label: CONFIG.casal.ela.nome },
-    { sprite: sprites.ventinho.down[0], label: CONFIG.casal.ele.nome },
-    { sprite: sprites.macaquinho.left[0], label: CONFIG.casal.ele.pet },
+    { frames: sprites.capivara.right, label: CONFIG.casal.ela.pet },
+    { frames: sprites.brilhinho.down, label: CONFIG.casal.ela.nome },
+    { frames: sprites.ventinho.down, label: CONFIG.casal.ele.nome },
+    { frames: sprites.macaquinho.left, label: CONFIG.casal.ele.pet },
   ];
 
   strip.innerHTML = '';
+  const canvases = [];
   for (const it of items) {
     const box = document.createElement('div');
     box.className = 'cast-item';
     const c = document.createElement('canvas');
-    c.width = it.sprite.width;
-    c.height = it.sprite.height;
+    c.width = it.frames[0].width;
+    c.height = it.frames[0].height;
     const cctx = c.getContext('2d');
     cctx.imageSmoothingEnabled = false;
-    cctx.drawImage(it.sprite, 0, 0);
+    cctx.drawImage(it.frames[0], 0, 0);
     const label = document.createElement('span');
     label.textContent = it.label;
     box.appendChild(c);
     box.appendChild(label);
     strip.appendChild(box);
+    canvases.push({ ctx: cctx, c, frames: it.frames });
   }
+
+  if (titleCastTimer) clearInterval(titleCastTimer);
+  let step = 0;
+  const titleEl = document.getElementById('title-screen');
+  titleCastTimer = setInterval(() => {
+    if (titleEl && titleEl.classList.contains('hidden')) return;
+    step++;
+    for (const entry of canvases) {
+      const fr = entry.frames[step % entry.frames.length];
+      entry.ctx.clearRect(0, 0, entry.c.width, entry.c.height);
+      entry.ctx.drawImage(fr, 0, 0);
+    }
+  }, 220);
 }
 
 currentGame = new Nosso2026Game(canvas, {

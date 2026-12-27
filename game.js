@@ -1189,15 +1189,19 @@ export class Nosso2026Game {
 
   drawEntity(ctx, ent) {
     const isPet = ent.key === 'capivara' || ent.key === 'macaquinho';
-    const frameIdx = ent.moving ? (Math.floor(ent.animTime) % 2) + 1 : 0;
+    const dir = isPet ? (ent.dir === 'left' ? 'left' : 'right') : ent.dir;
+    const frames = this.sprites[ent.key][dir];
 
-    let sprite;
-    if (isPet) {
-      const dir = ent.dir === 'left' ? 'left' : 'right';
-      sprite = this.sprites[ent.key][dir][frameIdx];
-    } else {
-      sprite = this.sprites[ent.key][ent.dir][frameIdx];
+    let frameIdx = 0;
+    if (ent.moving) {
+      if (frames.length >= 4) {
+        const walkCycle = [1, 2, 3, 0];
+        frameIdx = walkCycle[Math.floor(ent.animTime) % walkCycle.length];
+      } else {
+        frameIdx = (Math.floor(ent.animTime) % 2) + 1;
+      }
     }
+    const sprite = frames[frameIdx] || frames[0];
 
     // Sombra suave Stardew no chão
     ctx.fillStyle = 'rgba(38, 22, 12, 0.30)';
@@ -1207,26 +1211,15 @@ export class Nosso2026Game {
     ctx.fill();
 
     let bounce = 0;
-    let sway = 0;
     if (isPet && ent.hopOffset > 0) {
       bounce = Math.sin(ent.hopOffset * Math.PI) * 16;
-    } else if (ent.moving) {
+    } else if (ent.moving && !this.sprites.highResReady) {
       bounce = Math.abs(Math.sin(ent.animTime * Math.PI * 0.5)) * (ent.key === 'macaquinho' ? 6 : 3);
-      sway = Math.sin(ent.animTime * Math.PI * 0.5) * (isPet ? 0.05 : 0.028);
     }
 
     const drawX = Math.round(ent.x - sprite.width / 2);
     const drawY = Math.round(ent.y - sprite.height + 4 - bounce);
-
-    if (Math.abs(sway) > 0.001) {
-      ctx.save();
-      ctx.translate(Math.round(ent.x), Math.round(ent.y));
-      ctx.rotate(sway);
-      ctx.drawImage(sprite, Math.round(-sprite.width / 2), Math.round(-sprite.height + 4 - bounce));
-      ctx.restore();
-    } else {
-      ctx.drawImage(sprite, drawX, drawY);
-    }
+    ctx.drawImage(sprite, drawX, drawY);
 
     if (!isPet && ent.key === this.leadKey) {
       const tagY = drawY - 4;

@@ -1508,119 +1508,135 @@ function buildCrate() {
   return c;
 }
 
-const CHAR_SPRITE_URLS = {
-  brilhinhoDown: 'assets/sprite_brilhinho_down.png',
-  brilhinhoUp: 'assets/sprite_brilhinho_up.png',
-  brilhinhoRight: 'assets/sprite_brilhinho_right.png',
-  ventinhoDown: 'assets/sprite_ventinho_down.png',
-  ventinhoUp: 'assets/sprite_ventinho_up.png',
-  ventinhoRight: 'assets/sprite_ventinho_right.png',
-  capivaraRight: 'assets/sprite_capivara_right.png',
-  macaquinhoLeft: 'assets/sprite_macaquinho_left.png',
+const CHAR_ANIM_SETS = {
+  brilhinhoDown: [
+    'assets/anim_brilhinho_down_0.png',
+    'assets/anim_brilhinho_down_1.png',
+    'assets/anim_brilhinho_down_2.png',
+    'assets/anim_brilhinho_down_3.png',
+  ],
+  brilhinhoUp: [
+    'assets/anim_brilhinho_up_0.png',
+    'assets/anim_brilhinho_up_1.png',
+    'assets/anim_brilhinho_up_2.png',
+    'assets/anim_brilhinho_up_3.png',
+  ],
+  brilhinhoRight: [
+    'assets/anim_brilhinho_right_0.png',
+    'assets/anim_brilhinho_right_1.png',
+    'assets/anim_brilhinho_right_2.png',
+    'assets/anim_brilhinho_right_3.png',
+  ],
+  ventinhoDown: [
+    'assets/anim_ventinho_down_0.png',
+    'assets/anim_ventinho_down_1.png',
+    'assets/anim_ventinho_down_2.png',
+    'assets/anim_ventinho_down_3.png',
+  ],
+  ventinhoUp: [
+    'assets/anim_ventinho_up_0.png',
+    'assets/anim_ventinho_up_1.png',
+    'assets/anim_ventinho_up_2.png',
+    'assets/anim_ventinho_up_3.png',
+  ],
+  ventinhoRight: [
+    'assets/anim_ventinho_right_0.png',
+    'assets/anim_ventinho_right_1.png',
+    'assets/anim_ventinho_right_2.png',
+    'assets/anim_ventinho_right_3.png',
+  ],
+  capivaraRight: [
+    'assets/anim_capivara_right_0.png',
+    'assets/anim_capivara_right_1.png',
+    'assets/anim_capivara_right_2.png',
+    'assets/anim_capivara_right_3.png',
+  ],
+  macaquinhoLeft: [
+    'assets/anim_macaquinho_left_0.png',
+    'assets/anim_macaquinho_left_1.png',
+    'assets/anim_macaquinho_left_2.png',
+    'assets/anim_macaquinho_left_3.png',
+  ],
 };
 
-function makeSpriteCanvas(img, flipX = false, bobY = 0, legSplit = 0) {
+function frameToCanvas(img, flipX = false) {
   const w = img.naturalWidth || img.width;
   const h = img.naturalHeight || img.height;
   const c = createCanvas(w, h);
   const ctx = c.getContext('2d');
   ctx.imageSmoothingEnabled = false;
-
-  // Base image (possibly mirrored)
-  const tmp = createCanvas(w, h);
-  const tctx = tmp.getContext('2d');
-  tctx.imageSmoothingEnabled = false;
-  tctx.save();
+  ctx.save();
   if (flipX) {
-    tctx.translate(w, 0);
-    tctx.scale(-1, 1);
+    ctx.translate(w, 0);
+    ctx.scale(-1, 1);
   }
-  tctx.drawImage(img, 0, 0, w, h);
-  tctx.restore();
-
-  if (legSplit === 0) {
-    ctx.drawImage(tmp, 0, bobY);
-    return c;
-  }
-
-  // Separa suavemente tronco/cabeça (intactos!) e os pezinhos para passo alternado nítido
-  const splitY = Math.round(h * 0.8);
-  const midX = Math.round(w / 2);
-  // Cabeça e corpo intactos com leve balanço vertical
-  ctx.drawImage(tmp, 0, 0, w, splitY, 0, bobY, w, splitY);
-  // Pé esquerdo e pé direito alternando 2px para cima/baixo
-  const leftShift = legSplit > 0 ? -2 : 0;
-  const rightShift = legSplit < 0 ? -2 : 0;
-  ctx.drawImage(tmp, 0, splitY, midX, h - splitY, 0, splitY + leftShift, midX, h - splitY);
-  ctx.drawImage(tmp, midX, splitY, w - midX, h - splitY, midX, splitY + rightShift, w - midX, h - splitY);
+  ctx.drawImage(img, 0, 0, w, h);
+  ctx.restore();
   return c;
 }
 
-function buildHighResFrames(img, flipX = false, isPet = false) {
-  if (isPet) {
-    return [
-      makeSpriteCanvas(img, flipX, 0, 0),
-      makeSpriteCanvas(img, flipX, -3, 0),
-      makeSpriteCanvas(img, flipX, -1, 0),
-    ];
-  }
-  return [
-    makeSpriteCanvas(img, flipX, 0, 0),
-    makeSpriteCanvas(img, flipX, -2, 1),
-    makeSpriteCanvas(img, flipX, -2, -1),
-  ];
+function buildAnimFrames(imgs, flipX = false) {
+  return imgs.map((img) => frameToCanvas(img, flipX));
 }
 
 export function loadHighResCharacterSprites(bank, onReady) {
-  const entries = Object.entries(CHAR_SPRITE_URLS);
+  const entries = Object.entries(CHAR_ANIM_SETS);
   const loaded = {};
-  let remaining = entries.length;
+  let remaining = 0;
+  for (const [key, urls] of entries) {
+    loaded[key] = new Array(urls.length).fill(null);
+    remaining += urls.length;
+  }
+
+  const allReady = (arr) => Array.isArray(arr) && arr.length > 0 && arr.every(Boolean);
 
   const finish = () => {
-    if (loaded.brilhinhoDown && loaded.brilhinhoUp && loaded.brilhinhoRight) {
+    if (allReady(loaded.brilhinhoDown) && allReady(loaded.brilhinhoUp) && allReady(loaded.brilhinhoRight)) {
       bank.brilhinho = {
-        down: buildHighResFrames(loaded.brilhinhoDown, false, false),
-        up: buildHighResFrames(loaded.brilhinhoUp, false, false),
-        right: buildHighResFrames(loaded.brilhinhoRight, false, false),
-        left: buildHighResFrames(loaded.brilhinhoRight, true, false),
+        down: buildAnimFrames(loaded.brilhinhoDown, false),
+        up: buildAnimFrames(loaded.brilhinhoUp, false),
+        right: buildAnimFrames(loaded.brilhinhoRight, false),
+        left: buildAnimFrames(loaded.brilhinhoRight, true),
       };
     }
-    if (loaded.ventinhoDown && loaded.ventinhoUp && loaded.ventinhoRight) {
+    if (allReady(loaded.ventinhoDown) && allReady(loaded.ventinhoUp) && allReady(loaded.ventinhoRight)) {
       bank.ventinho = {
-        down: buildHighResFrames(loaded.ventinhoDown, false, false),
-        up: buildHighResFrames(loaded.ventinhoUp, false, false),
-        right: buildHighResFrames(loaded.ventinhoRight, false, false),
-        left: buildHighResFrames(loaded.ventinhoRight, true, false),
+        down: buildAnimFrames(loaded.ventinhoDown, false),
+        up: buildAnimFrames(loaded.ventinhoUp, false),
+        right: buildAnimFrames(loaded.ventinhoRight, false),
+        left: buildAnimFrames(loaded.ventinhoRight, true),
       };
     }
-    if (loaded.capivaraRight) {
+    if (allReady(loaded.capivaraRight)) {
       bank.capivara = {
-        right: buildHighResFrames(loaded.capivaraRight, false, true),
-        left: buildHighResFrames(loaded.capivaraRight, true, true),
+        right: buildAnimFrames(loaded.capivaraRight, false),
+        left: buildAnimFrames(loaded.capivaraRight, true),
       };
     }
-    if (loaded.macaquinhoLeft) {
+    if (allReady(loaded.macaquinhoLeft)) {
       bank.macaquinho = {
-        left: buildHighResFrames(loaded.macaquinhoLeft, false, true),
-        right: buildHighResFrames(loaded.macaquinhoLeft, true, true),
+        left: buildAnimFrames(loaded.macaquinhoLeft, false),
+        right: buildAnimFrames(loaded.macaquinhoLeft, true),
       };
     }
     bank.highResReady = true;
     onReady?.(bank);
   };
 
-  for (const [key, url] of entries) {
-    const img = new Image();
-    img.onload = () => {
-      loaded[key] = img;
-      remaining--;
-      if (remaining === 0) finish();
-    };
-    img.onerror = () => {
-      remaining--;
-      if (remaining === 0) finish();
-    };
-    img.src = url;
+  for (const [key, urls] of entries) {
+    urls.forEach((url, idx) => {
+      const img = new Image();
+      img.onload = () => {
+        loaded[key][idx] = img;
+        remaining--;
+        if (remaining === 0) finish();
+      };
+      img.onerror = () => {
+        remaining--;
+        if (remaining === 0) finish();
+      };
+      img.src = url;
+    });
   }
 }
 
