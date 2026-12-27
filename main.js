@@ -1,15 +1,23 @@
 /**
- * main.js — Conecta o motor 2D (game.js) com a interface (telas, modais, álbum e controles touch).
+ * main.js — Conecta o motor 16-bit (game.js) com a UI Stardew Valley (retratos, diálogos, modais, álbum e touch).
  */
 
 import { CONFIG, MEMORIAS } from './dados.js';
 import { Nosso2026Game } from './game.js';
 import { sound } from './audio.js';
 
+const PORTRAITS = {
+  brilhinho: 'assets/portrait_brilhinho.png',
+  ventinho: 'assets/portrait_ventinho.png',
+  capivara: 'assets/portrait_capivara.png',
+  macaquinho: 'assets/portrait_macaquinho.png',
+};
+
 const canvas = document.getElementById('game-canvas');
 const titleScreen = document.getElementById('title-screen');
 const hud = document.getElementById('hud');
 
+const hudAvatar = document.getElementById('hud-avatar');
 const hudRegion = document.getElementById('hud-region');
 const hudProgressFill = document.getElementById('hud-progress-fill');
 const hudProgressText = document.getElementById('hud-progress-text');
@@ -18,6 +26,11 @@ const btnPets = document.getElementById('btn-pets');
 const btnAlbum = document.getElementById('btn-album');
 const btnMute = document.getElementById('btn-mute');
 const actionPrompt = document.getElementById('action-prompt');
+
+const dialogueBox = document.getElementById('dialogue-box');
+const dialogueText = document.getElementById('dialogue-text');
+const dialoguePortrait = document.getElementById('dialogue-portrait');
+const dialogueSpeaker = document.getElementById('dialogue-speaker');
 
 const memoryModal = document.getElementById('memory-modal');
 const albumModal = document.getElementById('album-modal');
@@ -31,8 +44,27 @@ document.getElementById('cover-caption').textContent =
   `${CONFIG.casal.ela.nome} & ${CONFIG.casal.ele.nome} · ${CONFIG.ano}`;
 
 let currentGame = null;
+let dialogueTimer = null;
+
+function showDialogue({ speakerKey, speakerName, text }) {
+  dialogueText.textContent = text;
+  dialogueSpeaker.textContent = speakerName;
+  dialoguePortrait.src = PORTRAITS[speakerKey] || PORTRAITS.brilhinho;
+  dialogueBox.classList.remove('hidden');
+
+  clearTimeout(dialogueTimer);
+  dialogueTimer = setTimeout(() => {
+    dialogueBox.classList.add('hidden');
+  }, 4600);
+}
+
+dialogueBox.addEventListener('click', () => {
+  clearTimeout(dialogueTimer);
+  dialogueBox.classList.add('hidden');
+});
 
 function openMemoryModal(mem) {
+  dialogueBox.classList.add('hidden');
   const regMap = {
     verao: 'VERÃO',
     outono: 'OUTONO',
@@ -111,6 +143,7 @@ function renderAlbum() {
 }
 
 function openFinalLetter(letter) {
+  dialogueBox.classList.add('hidden');
   document.getElementById('letter-title').textContent = letter.titulo;
   document.getElementById('letter-date').textContent = letter.data;
 
@@ -142,6 +175,7 @@ function updateHud(progress) {
   hudProgressFill.style.width = `${pct}%`;
   hudProgressText.textContent = `${progress.count}/${progress.total}`;
   hudRegion.textContent = progress.region;
+  hudAvatar.src = PORTRAITS[progress.leadKey] || PORTRAITS.brilhinho;
   btnSwitch.textContent =
     progress.leadKey === 'brilhinho'
       ? `★ ${CONFIG.casal.ela.nome}`
@@ -175,12 +209,12 @@ function renderTitleCast(sprites) {
   }
 }
 
-// Inicializa o motor 2D
 currentGame = new Nosso2026Game(canvas, {
   onProgressChange: (p) => updateHud(p),
   onRegionChange: (reg) => {
     hudRegion.textContent = reg;
   },
+  onDialogue: (dlg) => showDialogue(dlg),
   onNearbyChange: (target) => {
     if (!target) {
       actionPrompt.classList.add('hidden');
@@ -205,7 +239,6 @@ currentGame = new Nosso2026Game(canvas, {
 renderTitleCast(currentGame.sprites);
 updateHud(currentGame.getProgress());
 
-// Eventos de UI
 document.getElementById('btn-start').addEventListener('click', () => {
   titleScreen.classList.add('hidden');
   hud.classList.remove('hidden');
@@ -216,6 +249,7 @@ btnSwitch.addEventListener('click', () => currentGame.switchLead());
 btnPets.addEventListener('click', () => currentGame.petAnimals());
 
 const openAlbumHandler = () => {
+  dialogueBox.classList.add('hidden');
   currentGame.setPaused(true);
   renderAlbum();
   albumModal.classList.remove('hidden');
@@ -230,7 +264,6 @@ btnMute.addEventListener('click', () => {
 
 actionPrompt.addEventListener('click', () => currentGame.triggerInteraction());
 
-// Fechar modais
 document.getElementById('mem-close').addEventListener('click', closeModals);
 document.getElementById('mem-back').addEventListener('click', closeModals);
 document.getElementById('mem-open-album').addEventListener('click', () => {
@@ -252,7 +285,6 @@ document.getElementById('btn-reset').addEventListener('click', () => {
 document.getElementById('letter-close').addEventListener('click', closeModals);
 document.getElementById('letter-back').addEventListener('click', closeModals);
 
-// Esc fecha modais abertos
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (
@@ -265,7 +297,6 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// Controles touch (D-pad)
 const dirVec = {
   up: [0, -1],
   down: [0, 1],

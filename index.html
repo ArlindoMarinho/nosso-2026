@@ -3,39 +3,62 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Nosso 2026 · Brilhinho & Ventinho</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23382133'/><path d='M3 5h3v1h1v1h2V6h1V5h3v3h-1v2h-2v2H9v1H7v-1H6v-2H4V8H3z' fill='%23e56b6f'/></svg>" />
-  <meta name="description" content="Uma retrospectiva interativa em pixel art de 2026 para Brilhinho e Ventinho, com a mini capivara e o macaquinho." />
+  <title>Nosso 2026 · Brilhinho & Ventinho (16-Bit)</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%238f461a'/><path d='M3 5h3v1h1v1h2V6h1V5h3v3h-1v2h-2v2H9v1H7v-1H6v-2H4V8H3z' fill='%23ffcf56'/></svg>" />
+  <meta name="description" content="Retrospectiva interativa em pixel art 16-bit estilo Stardew Valley de 2026 para Brilhinho e Ventinho, com a mini capivara e o macaquinho." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <canvas id="game-canvas" aria-label="Mapa interativo Nosso 2026"></canvas>
+  <canvas id="game-canvas" aria-label="Mapa interativo 16-bit Nosso 2026"></canvas>
 
-  <!-- TELA INICIAL -->
+  <!-- TELA INICIAL ESTILO STARDEW VALLEY -->
   <section id="title-screen" class="overlay" aria-label="Tela inicial">
-    <div class="pixel-panel title-card">
-      <div class="title-kicker">RETROSPECTIVA INTERATIVA</div>
-      <h1 id="title-heading" class="title-heading">Nosso 2026</h1>
+    <div class="stardew-panel title-card">
+      <div class="wood-banner">
+        <div class="title-kicker">RETROSPECTIVA 16-BIT</div>
+        <h1 id="title-heading" class="title-heading">Nosso 2026</h1>
+      </div>
       <p id="title-subtitle" class="title-subtitle">
-        Uma pequena aventura pelas nossas memórias ao pôr do sol
+        Uma aventura 16-bit pelas nossas memórias ao longo das 4 estações
       </p>
 
-      <figure class="cover-polaroid">
-        <img id="cover-photo" src="fotos/capa.jpg" alt="Brilhinho e Ventinho" />
-        <figcaption id="cover-caption">Brilhinho &amp; Ventinho · 2026</figcaption>
-      </figure>
+      <div class="title-showcase">
+        <figure class="cover-polaroid">
+          <img id="cover-photo" src="fotos/capa.jpg" alt="Brilhinho e Ventinho" />
+          <figcaption id="cover-caption">Brilhinho &amp; Ventinho · 2026</figcaption>
+        </figure>
 
-      <div id="cast-strip" class="cast-strip" aria-label="Personagens do jogo"></div>
+        <div class="portraits-grid" aria-label="Retratos 16-bit dos personagens">
+          <div class="portrait-card">
+            <img id="p-brilhinho" src="assets/portrait_brilhinho.png" alt="Retrato 16-bit da Brilhinho" />
+            <span>Brilhinho</span>
+          </div>
+          <div class="portrait-card">
+            <img id="p-ventinho" src="assets/portrait_ventinho.png" alt="Retrato 16-bit do Ventinho" />
+            <span>Ventinho</span>
+          </div>
+          <div class="portrait-card">
+            <img id="p-capivara" src="assets/portrait_capivara.png" alt="Retrato 16-bit da Mini Capivara" />
+            <span>Capivara</span>
+          </div>
+          <div class="portrait-card">
+            <img id="p-macaquinho" src="assets/portrait_macaquinho.png" alt="Retrato 16-bit do Macaquinho" />
+            <span>Macaquinho</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="cast-strip" class="cast-strip" aria-label="Sprites 16-bit no mapa"></div>
 
       <div class="title-actions">
-        <button id="btn-start" class="pixel-btn" type="button">
+        <button id="btn-start" class="pixel-btn green" type="button">
           ▶ COMEÇAR AVENTURA
         </button>
         <div class="title-hint">
-          Use WASD / setas ou toque no mapa para andar · Clique nos pets para fazer carinho!
+          WASD / Setas ou toque no mapa para andar · Clique nos pets para conversar!
         </div>
       </div>
     </div>
@@ -45,12 +68,15 @@
   <div id="hud" class="hidden">
     <div class="hud-top">
       <div id="hud-status" class="hud-status" role="button" tabindex="0" title="Abrir Álbum de Memórias">
-        <div id="hud-region" class="hud-region">Costa Dourada · Verão</div>
-        <div class="hud-progress-row">
-          <div class="hud-progress-bar">
-            <div id="hud-progress-fill" class="hud-progress-fill"></div>
+        <img id="hud-avatar" class="hud-avatar" src="assets/portrait_brilhinho.png" alt="Personagem guia" />
+        <div class="hud-status-info">
+          <div id="hud-region" class="hud-region">Costa Dourada · Verão</div>
+          <div class="hud-progress-row">
+            <div class="hud-progress-bar">
+              <div id="hud-progress-fill" class="hud-progress-fill"></div>
+            </div>
+            <span id="hud-progress-text" class="hud-progress-text">0/12</span>
           </div>
-          <span id="hud-progress-text" class="hud-progress-text">0/12</span>
         </div>
       </div>
 
@@ -70,32 +96,46 @@
       </div>
     </div>
 
-    <div class="hud-bottom">
-      <div class="dpad" aria-label="Controles direcionais">
-        <span class="dpad-empty"></span>
-        <button class="dpad-btn" data-dir="up" type="button" aria-label="Andar para cima">▲</button>
-        <span class="dpad-empty"></span>
-        <button class="dpad-btn" data-dir="left" type="button" aria-label="Andar para esquerda">◀</button>
-        <span class="dpad-empty"></span>
-        <button class="dpad-btn" data-dir="right" type="button" aria-label="Andar para direita">▶</button>
-        <span class="dpad-empty"></span>
-        <button class="dpad-btn" data-dir="down" type="button" aria-label="Andar para baixo">▼</button>
-        <span class="dpad-empty"></span>
+    <div class="hud-bottom-stack">
+      <!-- Caixa de Diálogo Stardew Valley com Retrato 16-Bit -->
+      <div id="dialogue-box" class="dialogue-box hidden" role="status" title="Clique para fechar">
+        <div class="dialogue-text-wrap">
+          <p id="dialogue-text" class="dialogue-text"></p>
+          <div class="dialogue-hint">Clique aqui para fechar</div>
+        </div>
+        <div class="dialogue-portrait-frame">
+          <img id="dialogue-portrait" src="assets/portrait_brilhinho.png" alt="Retrato do personagem" />
+          <span id="dialogue-speaker" class="dialogue-speaker">Brilhinho</span>
+        </div>
       </div>
 
-      <button id="action-prompt" class="pixel-btn coral hidden" type="button">
-        ✨ Abrir memória
-      </button>
+      <div class="hud-bottom">
+        <div class="dpad" aria-label="Controles direcionais">
+          <span class="dpad-empty"></span>
+          <button class="dpad-btn" data-dir="up" type="button" aria-label="Andar para cima">▲</button>
+          <span class="dpad-empty"></span>
+          <button class="dpad-btn" data-dir="left" type="button" aria-label="Andar para esquerda">◀</button>
+          <span class="dpad-empty"></span>
+          <button class="dpad-btn" data-dir="right" type="button" aria-label="Andar para direita">▶</button>
+          <span class="dpad-empty"></span>
+          <button class="dpad-btn" data-dir="down" type="button" aria-label="Andar para baixo">▼</button>
+          <span class="dpad-empty"></span>
+        </div>
 
-      <div class="hud-shortcuts">
-        WASD / Clique: andar · E: abrir · Tab: trocar · P: pets
+        <button id="action-prompt" class="pixel-btn coral hidden" type="button">
+          ✨ Abrir memória
+        </button>
+
+        <div class="hud-shortcuts">
+          WASD / Clique: andar · E: abrir · Tab: trocar · P: pets
+        </div>
       </div>
     </div>
   </div>
 
   <!-- MODAL DE MEMÓRIA -->
   <div id="memory-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mem-title">
-    <article class="modal-card">
+    <article class="stardew-panel modal-card">
       <div class="modal-header">
         <div>
           <span id="mem-badge" class="modal-badge">JAN · VERÃO</span>
@@ -121,10 +161,10 @@
 
   <!-- MODAL DO ÁLBUM DE MEMÓRIAS -->
   <div id="album-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="album-title">
-    <section class="modal-card album-card">
+    <section class="stardew-panel modal-card album-card">
       <div class="modal-header">
         <div>
-          <span class="modal-badge">ÁLBUM DE 2026</span>
+          <span class="modal-badge">DIÁRIO DE 2026</span>
           <h2 id="album-title" class="modal-title">Nossas 12 Memórias</h2>
           <p id="album-subtitle" class="modal-meta">Clique em qualquer mês para ir direto até lá no mapa</p>
         </div>
@@ -142,7 +182,7 @@
 
   <!-- MODAL DA CARTA FINAL -->
   <div id="letter-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="letter-title">
-    <article class="modal-card letter-card">
+    <article class="stardew-panel modal-card letter-card">
       <div class="modal-header">
         <div>
           <span class="modal-badge">MIRANTE DE 2026 💌</span>
@@ -157,7 +197,7 @@
       <div id="letter-signature" class="letter-signature"></div>
 
       <div class="modal-footer" style="margin-top: 18px;">
-        <button id="letter-back" class="pixel-btn" type="button">✨ CONTINUAR PASSEANDO</button>
+        <button id="letter-back" class="pixel-btn green" type="button">✨ CONTINUAR PASSEANDO</button>
       </div>
     </article>
   </div>
