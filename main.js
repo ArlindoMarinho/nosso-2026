@@ -184,29 +184,43 @@ function renderAlbum() {
   document.getElementById('album-subtitle').textContent =
     `${progress.count} de ${progress.total} memórias descobertas · clique para visitar`;
 
-  for (const mem of MEMORIAS) {
+  const nextIdx = currentGame.getNextRequiredIndex();
+
+  MEMORIAS.forEach((mem, idx) => {
     const isVisited = visitedSet.has(mem.id);
+    const isNext = !isVisited && idx === nextIdx;
+    const isLocked = !isVisited && idx > nextIdx;
     const photoCount = Array.isArray(mem.fotos) ? mem.fotos.length : mem.foto ? 1 : 0;
     const photoLabel = photoCount > 1 ? `📷 ${photoCount} fotos` : '📷 1 foto';
+    const prevMem = idx > 0 ? MEMORIAS[idx - 1] : null;
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `album-item${isVisited ? ' visited' : ''}`;
+    btn.className = `album-item${isVisited ? ' visited' : ''}${isNext ? ' next-target' : ''}${isLocked ? ' locked' : ''}`;
+    btn.disabled = isLocked;
     btn.innerHTML = `
       <div class="album-item-top">
         <span>${mem.emoji || '✨'} ${mem.mes}</span>
-        <span>${isVisited ? '✓' : '🔒'}</span>
+        <span>${isVisited ? '✓' : isNext ? '★' : '🔒'}</span>
       </div>
-      <div class="album-item-title">${isVisited ? mem.titulo : `Memória ${mem.mes} esperando você...`}</div>
+      <div class="album-item-title">${isVisited ? mem.titulo : isNext ? `Próximo objetivo (${mem.mes})` : `Bloqueada (${mem.mes})`}</div>
       <div class="album-item-place">${mem.local} · ${photoLabel}</div>
-      <div class="album-item-action">${isVisited ? 'Reabrir / Ir até lá →' : 'Ir até lá no mapa →'}</div>
+      <div class="album-item-action">${
+        isVisited
+          ? 'Reabrir / Ir até lá →'
+          : isNext
+            ? 'Ir até o próximo objetivo →'
+            : `Colete ${prevMem ? prevMem.mes : 'a anterior'} primeiro 🔒`
+      }</div>
     `;
-    btn.addEventListener('click', () => {
-      albumModal.classList.add('hidden');
-      currentGame.setPaused(false);
-      currentGame.teleportToMemory(mem);
-    });
+    if (!isLocked) {
+      btn.addEventListener('click', () => {
+        albumModal.classList.add('hidden');
+        currentGame.setPaused(false);
+        currentGame.teleportToMemory(mem);
+      });
+    }
     grid.appendChild(btn);
-  }
+  });
 
   const finalBtn = document.getElementById('btn-final-preview');
   finalBtn.textContent = progress.finalUnlocked

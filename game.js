@@ -10,8 +10,10 @@ import { createSpriteBank } from './sprites.js';
 import { sound } from './audio.js';
 
 const TILE = 32;
-const MAP_W = 52;
-const MAP_H = 44;
+const MAP_W = 76;
+const MAP_H = 58;
+const SHRINE_TX = 64.5;
+const SHRINE_TY = 5.0;
 
 const T_SUMMER = 0;
 const T_AUTUMN = 1;
@@ -65,8 +67,8 @@ export class Nosso2026Game {
     this.finalOpened = false;
 
     this.leadKey = 'brilhinho';
-    const startX = 6.8 * TILE;
-    const startY = 36.0 * TILE;
+    const startX = 19.5 * TILE;
+    const startY = 50.0 * TILE;
 
     this.entities = {
       brilhinho: {
@@ -74,7 +76,7 @@ export class Nosso2026Game {
         name: CONFIG.casal.ela.nome,
         x: startX,
         y: startY,
-        dir: 'right',
+        dir: 'down',
         moving: false,
         animTime: 0,
         trail: [],
@@ -82,9 +84,9 @@ export class Nosso2026Game {
       ventinho: {
         key: 'ventinho',
         name: CONFIG.casal.ele.nome,
-        x: startX - 58,
-        y: startY + 6,
-        dir: 'right',
+        x: startX - 24,
+        y: startY - 36,
+        dir: 'down',
         moving: false,
         animTime: 0,
         trail: [],
@@ -93,8 +95,8 @@ export class Nosso2026Game {
         key: 'capivara',
         name: CONFIG.casal.ela.pet,
         owner: 'brilhinho',
-        x: startX - 28,
-        y: startY - 24,
+        x: startX + 26,
+        y: startY - 14,
         dir: 'right',
         moving: false,
         animTime: 0,
@@ -104,8 +106,8 @@ export class Nosso2026Game {
         key: 'macaquinho',
         name: CONFIG.casal.ele.pet,
         owner: 'ventinho',
-        x: startX - 96,
-        y: startY + 12,
+        x: startX - 48,
+        y: startY - 42,
         dir: 'right',
         moving: false,
         animTime: 0,
@@ -142,11 +144,30 @@ export class Nosso2026Game {
       if (!raw) return [];
       const arr = JSON.parse(raw);
       if (!Array.isArray(arr)) return [];
-      const validIds = new Set(MEMORIAS.map((m) => m.id));
-      return arr.filter((id) => validIds.has(id));
+      const set = new Set(arr);
+      // Mantém apenas o prefixo contíguo em ordem sequencial (1 -> 2 -> 3 ...)
+      const sequential = [];
+      for (const mem of MEMORIAS) {
+        if (set.has(mem.id)) sequential.push(mem.id);
+        else break;
+      }
+      return sequential;
     } catch {
       return [];
     }
+  }
+
+  getNextRequiredIndex() {
+    for (let i = 0; i < MEMORIAS.length; i++) {
+      if (!this.visited.has(MEMORIAS[i].id)) return i;
+    }
+    return MEMORIAS.length;
+  }
+
+  isMemoryUnlocked(mem) {
+    if (this.visited.has(mem.id)) return true;
+    const idx = MEMORIAS.findIndex((m) => m.id === mem.id);
+    return idx === this.getNextRequiredIndex();
   }
 
   saveVisited() {
@@ -177,7 +198,7 @@ export class Nosso2026Game {
   }
 
   // ==========================================================================
-  // MAPA 16-BIT (52x44 tiles)
+  // MAPA 16-BIT EXPANDIDO (76x58 tiles)
   // ==========================================================================
 
   buildMap() {
@@ -185,37 +206,61 @@ export class Nosso2026Game {
 
     for (let y = 0; y < MAP_H; y++) {
       for (let x = 0; x < MAP_W; x++) {
-        const wX = Math.round(Math.sin(y * 0.45) * 1.4);
-        const wY = Math.round(Math.sin(x * 0.35) * 1.1);
-        if (y >= 40) {
+        const wX = Math.round(Math.sin(y * 0.35) * 1.6);
+        const wY = Math.round(Math.sin(x * 0.25) * 1.2);
+        if (y >= 53) {
           grid[y][x] = T_WATER;
-        } else if (y >= 36) {
+        } else if (y >= 49) {
           grid[y][x] = T_SAND;
-        } else if (y + wY >= 28) {
-          grid[y][x] = x + wX >= 33 ? T_AUTUMN : T_SUMMER;
-        } else if (y + wY >= 17) {
-          grid[y][x] = x + wX >= 21 ? T_AUTUMN : T_WINTER;
+        } else if (y + wY >= 40) {
+          // Faixa sul: Verão / Orla de Maceió + Praia de Sonho Verde
+          grid[y][x] = T_SUMMER;
+        } else if (y + wY >= 21) {
+          // Meio: Bosque de Inverno (oeste) e Vila/Campus de Outono (leste)
+          grid[y][x] = x + wX >= 33 ? T_AUTUMN : T_WINTER;
         } else {
-          grid[y][x] = x + wX >= 24 ? T_SPRING : T_WINTER;
+          // Norte: Bosque (extremo noroeste) e Jardim de Primavera (centro/nordeste)
+          grid[y][x] = x + wX >= 27 ? T_SPRING : T_WINTER;
         }
       }
     }
 
+    // Ondinha natural na linha de areia e mar
     for (let x = 0; x < MAP_W; x++) {
-      const wave = Math.round(Math.sin(x * 0.35) * 0.8);
-      if (wave > 0) grid[35][x] = T_SAND;
-      if (wave < 0) grid[39][x] = T_WATER;
+      const wave = Math.round(Math.sin(x * 0.3) * 0.9);
+      if (wave > 0) grid[48][x] = T_SAND;
+      if (wave < 0) grid[52][x] = T_WATER;
     }
 
-    // Rio atravessando o Bosque
-    for (let y = 15; y <= 17; y++) {
-      for (let x = 0; x <= 23; x++) {
+    // Enseada paradisíaca da Praia de Sonho Verde (canto sudeste)
+    for (let y = 46; y <= 52; y++) {
+      for (let x = 57; x <= 74; x++) {
+        if (y >= 48 || (x >= 60 && y >= 47)) grid[y][x] = T_SAND;
+      }
+    }
+    for (let y = 51; y <= 57; y++) {
+      for (let x = 64; x <= 75; x++) {
+        if (y >= 52 || x >= 68) grid[y][x] = T_WATER;
+      }
+    }
+
+    // Rio atravessando o Bosque de Inverno (oeste)
+    for (let y = 21; y <= 23; y++) {
+      for (let x = 0; x <= 32; x++) {
         grid[y][x] = T_WATER;
       }
     }
-    // Lago na Primavera
-    for (let y = 6; y <= 8; y++) {
-      for (let x = 28; x <= 31; x++) {
+
+    // Lago da UFAL / Casinha da Beira do Lago (leste)
+    for (let y = 27; y <= 31; y++) {
+      for (let x = 60; x <= 66; x++) {
+        grid[y][x] = T_WATER;
+      }
+    }
+
+    // Lago da Primavera (norte)
+    for (let y = 7; y <= 10; y++) {
+      for (let x = 35; x <= 41; x++) {
         grid[y][x] = T_WATER;
       }
     }
@@ -230,57 +275,139 @@ export class Nosso2026Game {
       }
     };
 
-    // Caminhos de terra dourada estilo fazenda Stardew Valley
-    paintRect(5, 35, 31, 36, T_PATH);
-    paintRect(18, 36, 20, 41, T_WOOD); // Píer (FEV)
-    paintRect(29, 33, 31, 36, T_PATH); // Café (MAR)
-    paintRect(30, 33, 41, 34, T_PATH);
-    paintRect(39, 22, 41, 34, T_PATH); // Alameda (ABR)
-    paintRect(24, 21, 41, 23, T_PATH); // Cine Pipoca (MAI) -> Praça (JUN)
-    paintRect(23, 21, 27, 25, T_PATH); // Praça das Lanternas
-    paintRect(10, 21, 24, 23, T_PATH); // Cabana (JUL)
-    paintRect(10, 12, 12, 22, T_PATH);
-    paintRect(10, 14, 12, 18, T_WOOD); // Ponte das Lanternas (AGO)
-    paintRect(11, 11, 43, 13, T_PATH); // SET -> OUT -> NOV
-    paintRect(42, 7, 44, 13, T_STONE); // Escadaria Dourada
-    paintRect(40, 2, 46, 7, T_STONE);  // Mirante de 2026
+    // === REDE DE CAMINHOS DE TERRA DOURADA (ESTILO STARDEW VALLEY) ===
+    // 1. Calçadão da Orla de Maceió até Praia de Sonho Verde
+    paintRect(5, 47, 62, 48, T_PATH);
+    paintRect(18, 49, 20, 55, T_WOOD); // Píer da Orla
+    paintRect(29, 46, 31, 49, T_PATH); // Acesso à Roda Gigante
+    paintRect(40, 44, 42, 48, T_PATH); // Acesso ao Café do Pôr do Sol
+
+    // 2. Subida leste: Orla -> UFAL -> Beira do Lago -> Restaurante -> Cinema -> Rodoviária
+    paintRect(55, 39, 57, 48, T_PATH); // Conexão Orla -> Vila/UFAL
+    paintRect(36, 39, 68, 40, T_PATH); // Avenida UFAL / Rodoviária
+    paintRect(67, 31, 69, 40, T_PATH); // Caminho para Casinha da Beira do Lago
+    paintRect(48, 28, 50, 40, T_PATH); // Eixo central do Outono
+    paintRect(34, 27, 68, 28, T_PATH); // Alameda Cinema & Restaurante Vero
+    paintRect(34, 27, 36, 40, T_PATH); // Praça das Festas / Palco
+
+    // 3. Bosque de Inverno & Vila da Família (oeste)
+    paintRect(8, 34, 36, 35, T_PATH);  // Cabana -> Casinha da Família -> Palco
+    paintRect(11, 24, 13, 35, T_PATH); // Acesso oeste às pontes
+    paintRect(25, 24, 27, 35, T_PATH); // Acesso leste às pontes
+    paintRect(11, 20, 13, 24, T_WOOD); // Ponte das Lanternas Oeste
+    paintRect(25, 20, 27, 24, T_WOOD); // Ponte das Lanternas Leste
+
+    // 4. Avenida das Cerejeiras (norte) -> Praça do Natal -> Escadaria -> Mirante
+    paintRect(11, 15, 65, 17, T_PATH); // Grande Avenida Norte
+    paintRect(11, 15, 13, 20, T_PATH);
+    paintRect(25, 15, 27, 20, T_PATH);
+    paintRect(52, 11, 58, 16, T_PATH); // Praça do Natal
+    paintRect(63, 7, 66, 17, T_STONE); // Escadaria Dourada
+    paintRect(61, 2, 68, 7, T_STONE);  // Mirante de 2026
 
     return grid;
   }
 
   populateWorld() {
     this.buildings = [
+      // VERÃO / ORLA DE MACEIÓ
+      {
+        type: 'ferris',
+        label: 'Roda Gigante da Orla',
+        x: 27.0 * TILE,
+        y: 41.2 * TILE,
+        w: 6.4 * TILE,
+        h: 6.2 * TILE,
+        solid: { x: 28.0 * TILE, y: 45.2 * TILE, w: 4.4 * TILE, h: 1.8 * TILE },
+      },
       {
         type: 'cafe',
         label: 'Café do Pôr do Sol',
-        x: 27.6 * TILE,
-        y: 28.0 * TILE,
+        x: 38.2 * TILE,
+        y: 40.4 * TILE,
         w: 5.8 * TILE,
         h: 4.5 * TILE,
-        solid: { x: 27.9 * TILE, y: 29.6 * TILE, w: 5.2 * TILE, h: 2.7 * TILE },
+        solid: { x: 38.5 * TILE, y: 42.0 * TILE, w: 5.2 * TILE, h: 2.7 * TILE },
+      },
+      // OUTONO / VILA, UFAL & RESTAURANTES
+      {
+        type: 'university',
+        label: 'UFAL',
+        x: 58.2 * TILE,
+        y: 33.4 * TILE,
+        w: 7.4 * TILE,
+        h: 5.0 * TILE,
+        solid: { x: 58.5 * TILE, y: 35.2 * TILE, w: 6.8 * TILE, h: 3.0 * TILE },
+      },
+      {
+        type: 'busstation',
+        label: 'Rodoviária',
+        x: 46.2 * TILE,
+        y: 33.8 * TILE,
+        w: 6.4 * TILE,
+        h: 4.4 * TILE,
+        solid: { x: 46.5 * TILE, y: 35.4 * TILE, w: 5.8 * TILE, h: 2.6 * TILE },
+      },
+      {
+        type: 'stage',
+        label: 'Palco & Calourada',
+        x: 34.4 * TILE,
+        y: 29.0 * TILE,
+        w: 6.2 * TILE,
+        h: 4.4 * TILE,
+        solid: { x: 34.6 * TILE, y: 30.8 * TILE, w: 5.8 * TILE, h: 2.4 * TILE },
       },
       {
         type: 'cinema',
         label: 'Cine Pipoca',
-        x: 32.8 * TILE,
-        y: 16.0 * TILE,
+        x: 42.0 * TILE,
+        y: 22.0 * TILE,
         w: 6.4 * TILE,
         h: 4.6 * TILE,
-        solid: { x: 33.0 * TILE, y: 17.6 * TILE, w: 6.0 * TILE, h: 2.8 * TILE },
+        solid: { x: 42.2 * TILE, y: 23.6 * TILE, w: 6.0 * TILE, h: 2.8 * TILE },
       },
+      {
+        type: 'restaurant',
+        label: 'Vero & Mediterrâneo',
+        x: 52.0 * TILE,
+        y: 22.0 * TILE,
+        w: 6.4 * TILE,
+        h: 4.6 * TILE,
+        solid: { x: 52.2 * TILE, y: 23.6 * TILE, w: 6.0 * TILE, h: 2.8 * TILE },
+      },
+      {
+        type: 'familyhouse',
+        label: 'Casinha da Beira do Lago',
+        x: 67.2 * TILE,
+        y: 25.0 * TILE,
+        w: 5.4 * TILE,
+        h: 4.4 * TILE,
+        solid: { x: 67.4 * TILE, y: 26.8 * TILE, w: 5.0 * TILE, h: 2.4 * TILE },
+      },
+      // INVERNO / BOSQUE & FAMÍLIA
       {
         type: 'cabin',
         label: 'Cabana da Fogueira',
-        x: 4.2 * TILE,
-        y: 18.2 * TILE,
+        x: 4.5 * TILE,
+        y: 28.2 * TILE,
         w: 5.5 * TILE,
         h: 4.6 * TILE,
-        solid: { x: 4.5 * TILE, y: 20.0 * TILE, w: 4.9 * TILE, h: 2.6 * TILE },
+        solid: { x: 4.8 * TILE, y: 30.0 * TILE, w: 4.9 * TILE, h: 2.6 * TILE },
       },
+      {
+        type: 'familyhouse',
+        label: 'Casa da Família',
+        x: 17.5 * TILE,
+        y: 28.4 * TILE,
+        w: 5.6 * TILE,
+        h: 4.5 * TILE,
+        solid: { x: 17.8 * TILE, y: 30.2 * TILE, w: 5.0 * TILE, h: 2.5 * TILE },
+      },
+      // PRIMAVERA / MIRANTE DE 2026
       {
         type: 'gazebo',
         label: 'Mirante de 2026',
-        x: 40.2 * TILE,
+        x: 61.5 * TILE,
         y: 1.8 * TILE,
         w: 6.0 * TILE,
         h: 4.2 * TILE,
@@ -294,22 +421,30 @@ export class Nosso2026Game {
 
     // Decorações especiais
     this.decorations = [
-      { type: 'campfire', x: 15.5 * TILE, y: 20.0 * TILE },
-      { type: 'umbrella', x: 13.5 * TILE, y: 37.5 * TILE },
-      { type: 'umbrella', x: 24.5 * TILE, y: 37.5 * TILE },
-      { type: 'boat', x: 22.8 * TILE, y: 40.9 * TILE },
-      { type: 'bench', x: 25.0 * TILE, y: 25.4 * TILE },
-      { type: 'picnic', x: 34.5 * TILE, y: 9.0 * TILE },
-      { type: 'crops', x: 11.2 * TILE, y: 33.4 * TILE },
-      { type: 'crops', x: 13.2 * TILE, y: 33.4 * TILE },
-      { type: 'crops', x: 36.2 * TILE, y: 28.4 * TILE },
-      { type: 'crops', x: 36.2 * TILE, y: 30.2 * TILE },
-      { type: 'sign', x: 6.5 * TILE, y: 34.0 * TILE },
-      { type: 'mailbox', x: 10.2 * TILE, y: 22.5 * TILE },
+      { type: 'campfire', x: 14.5 * TILE, y: 31.2 * TILE },
+      { type: 'xmastree', x: 55.2 * TILE, y: 12.6 * TILE },
+      { type: 'umbrella', x: 13.0 * TILE, y: 50.6 * TILE },
+      { type: 'umbrella', x: 24.5 * TILE, y: 50.6 * TILE },
+      { type: 'umbrella', x: 46.5 * TILE, y: 50.6 * TILE },
+      { type: 'umbrella', x: 62.5 * TILE, y: 49.4 * TILE },
+      { type: 'boat', x: 23.0 * TILE, y: 54.4 * TILE },
+      { type: 'boat', x: 68.5 * TILE, y: 54.0 * TILE },
+      { type: 'bench', x: 32.0 * TILE, y: 46.4 * TILE },
+      { type: 'bench', x: 29.0 * TILE, y: 36.2 * TILE },
+      { type: 'bench', x: 46.0 * TILE, y: 14.2 * TILE },
+      { type: 'picnic', x: 45.0 * TILE, y: 10.6 * TILE },
+      { type: 'crops', x: 10.5 * TILE, y: 43.4 * TILE },
+      { type: 'crops', x: 12.8 * TILE, y: 43.4 * TILE },
+      { type: 'crops', x: 22.0 * TILE, y: 18.2 * TILE },
+      { type: 'crops', x: 51.0 * TILE, y: 42.4 * TILE },
+      { type: 'sign', x: 6.5 * TILE, y: 46.2 * TILE },
+      { type: 'mailbox', x: 10.6 * TILE, y: 32.6 * TILE },
+      { type: 'mailbox', x: 23.6 * TILE, y: 32.8 * TILE },
     ];
-    this.colliders.push({ x: 15.1 * TILE, y: 19.6 * TILE, w: 0.9 * TILE, h: 0.8 * TILE });
+    this.colliders.push({ x: 14.1 * TILE, y: 30.8 * TILE, w: 0.9 * TILE, h: 0.8 * TILE });
+    this.colliders.push({ x: 54.5 * TILE, y: 11.8 * TILE, w: 1.4 * TILE, h: 1.2 * TILE });
 
-    // Props icônicos de Stardew Valley (poço, cercas, arbustos floridos, tocos, caixas)
+    // Props icônicos de Stardew Valley (poços, cercas, arbustos floridos, tocos, caixas)
     const addProp = (kind, tx, ty, solid = false) => {
       const wx = tx * TILE;
       const wy = ty * TILE;
@@ -319,58 +454,69 @@ export class Nosso2026Game {
       }
     };
 
-    // Poço de pedra igual à imagem de referência!
-    addProp('well', 21.5, 25.2, true);
-    addProp('well', 37.5, 10.2, true);
-
-    // Caixas de entrega e tocos
-    addProp('crate', 10.2, 20.2, true);
-    addProp('crate', 34.0, 32.0, true);
-    addProp('stump', 16.5, 32.5, true);
-    addProp('stump', 43.5, 25.5, true);
-    addProp('stump', 27.5, 10.0, true);
+    addProp('well', 29.5, 32.2, true);
+    addProp('well', 49.0, 12.2, true);
+    addProp('crate', 10.2, 29.8, true);
+    addProp('crate', 44.5, 44.2, true);
+    addProp('stump', 16.5, 43.5, true);
+    addProp('stump', 65.5, 43.5, true);
+    addProp('stump', 31.5, 13.0, true);
 
     // Cercas de madeira estilo fazenda Stardew
-    for (let x = 23; x <= 26; x++) addProp('fence', x, 33.2, false);
-    for (let x = 29; x <= 32; x++) addProp('fence', x, 19.8, false);
-    for (let x = 14; x <= 17; x++) addProp('fence', x, 10.2, false);
+    for (let x = 22; x <= 25; x++) addProp('fence', x, 46.0, false);
+    for (let x = 44; x <= 48; x++) addProp('fence', x, 45.8, false);
+    for (let x = 15; x <= 19; x++) addProp('fence', x, 14.2, false);
+    for (let x = 29; x <= 33; x++) addProp('fence', x, 14.2, false);
 
-    // Arbustos floridos (iguais à imagem de referência!)
+    // Arbustos floridos
     const hedges = [
-      [8.5, 33.5], [14.5, 34.2], [22.0, 34.2],
-      [22.5, 23.2], [22.5, 24.4], [28.2, 24.4],
-      [38.2, 28.0], [38.2, 29.2],
-      [30.5, 14.2], [35.5, 14.2], [40.2, 7.2], [45.8, 7.2],
+      [8.5, 46.2], [15.5, 46.2], [35.5, 46.2], [53.0, 46.2],
+      [33.5, 38.2], [44.2, 38.2], [58.0, 29.2], [65.0, 25.8],
+      [16.0, 33.4], [24.2, 33.4], [34.5, 14.2], [42.5, 14.2],
+      [60.8, 7.2], [68.2, 7.2],
     ];
     for (const [hx, hy] of hedges) addProp('hedge', hx, hy, false);
 
     // Postes de luz quente
     const lampCoords = [
-      [8, 34.5], [17, 34.5], [27, 34.5],
-      [38.5, 31], [38.5, 25], [32.6, 20.8], [28, 20.8],
-      [23.5, 20.8], [16.5, 20.8], [9.5, 18.2], [12.5, 18.2],
-      [9.5, 13.6], [12.5, 13.6], [18, 10.6], [28, 10.6],
-      [38.5, 10.6], [41.5, 8], [44.5, 8], [40.5, 5.4], [45.5, 5.4],
+      [8, 46.5], [17, 46.5], [26, 46.5], [37, 46.5], [49, 46.5], [59, 46.5],
+      [54.5, 42], [42, 38.5], [54, 38.5], [66.5, 38.5],
+      [41, 26.8], [50.5, 26.8], [60, 26.8], [33.5, 34.0],
+      [16, 33.8], [24, 33.8], [10.5, 24.4], [13.5, 24.4], [10.5, 19.6], [13.5, 19.6],
+      [24.5, 24.4], [27.5, 24.4], [24.5, 19.6], [27.5, 19.6],
+      [18, 14.6], [32, 14.6], [46, 14.6], [59, 14.6],
+      [62.5, 9], [66.5, 9], [61.5, 5.4], [67.5, 5.4],
     ];
     for (const [tx, ty] of lampCoords) {
       this.lamps.push({ x: tx * TILE, y: ty * TILE });
     }
 
-    // Árvores 16-bit com clusters de folhas
+    // Árvores 16-bit (Verão, Palmeiras, Outono, Pinheiros e Cerejeiras)
     const candidates = [
-      [3, 37, 'treePalm'], [11, 38.2, 'treePalm'], [26, 38, 'treePalm'], [36, 37.5, 'treePalm'], [45, 37.8, 'treePalm'],
-      [4, 30.5, 'treeSummer'], [8, 29.5, 'treeSummer'], [13, 31, 'treeSummer'], [18.5, 29.5, 'treeSummer'],
-      [23, 30.5, 'treeSummer'], [15, 26.8, 'treeSummer'], [20, 27, 'treeSummer'],
-      [34.5, 29.5, 'treeAutumn'], [44.5, 33, 'treeAutumn'], [46.5, 28.5, 'treeAutumn'], [45.5, 23.5, 'treeAutumn'],
-      [43.5, 19, 'treeAutumn'], [47.5, 20, 'treeAutumn'], [30.5, 25.8, 'treeAutumn'], [34.5, 26.2, 'treeAutumn'],
-      [28.5, 18.2, 'treeAutumn'], [43.5, 27.5, 'treeAutumn'],
-      [3, 25, 'treePine'], [6.5, 26.2, 'treePine'], [10.5, 26.2, 'treePine'], [16.5, 25.5, 'treePine'],
-      [3, 18.2, 'treePine'], [18.5, 19.2, 'treePine'], [21.5, 18.5, 'treePine'],
-      [3, 11, 'treePine'], [6, 10, 'treePine'], [8, 7, 'treePine'], [14, 8, 'treePine'],
-      [18.5, 7, 'treePine'], [22.5, 7, 'treePine'], [4, 5, 'treePine'], [11, 4, 'treePine'],
-      [26.5, 15.2, 'treeSpring'], [30.5, 15.5, 'treeSpring'], [37.5, 15.2, 'treeSpring'],
-      [25.5, 4.5, 'treeSpring'], [33.5, 5, 'treeSpring'], [37.5, 6, 'treeSpring'],
-      [47.5, 13, 'treeSpring'], [48.2, 8.8, 'treeSpring'], [48.2, 4.2, 'treeSpring'], [38.2, 3.2, 'treeSpring'],
+      // Palmeiras na orla e Praia de Sonho Verde
+      [3, 50, 'treePalm'], [10, 51, 'treePalm'], [26, 50.8, 'treePalm'], [36, 50.6, 'treePalm'],
+      [49, 51, 'treePalm'], [57, 49.5, 'treePalm'], [65, 48.2, 'treePalm'], [71, 47.8, 'treePalm'],
+      // Árvores de Verão
+      [4, 42.5, 'treeSummer'], [8, 41.5, 'treeSummer'], [14, 41.8, 'treeSummer'],
+      [20, 42.2, 'treeSummer'], [24, 43.2, 'treeSummer'], [34.5, 42.2, 'treeSummer'],
+      [47, 42.5, 'treeSummer'], [52, 44.0, 'treeSummer'], [61, 43.2, 'treeSummer'], [70, 43.0, 'treeSummer'],
+      // Árvores de Outono
+      [34, 24.2, 'treeAutumn'], [39, 25.0, 'treeAutumn'], [50, 21.0, 'treeAutumn'],
+      [60, 22.5, 'treeAutumn'], [72, 34.0, 'treeAutumn'], [72, 38.5, 'treeAutumn'],
+      [67, 36.5, 'treeAutumn'], [44, 30.5, 'treeAutumn'], [55, 31.2, 'treeAutumn'],
+      [73, 24.5, 'treeAutumn'], [64, 23.0, 'treeAutumn'],
+      // Pinheiros do Bosque de Inverno
+      [3, 36.5, 'treePine'], [6.5, 37.5, 'treePine'], [15, 37.5, 'treePine'], [22, 37.5, 'treePine'],
+      [29, 38.0, 'treePine'], [3, 26.0, 'treePine'], [14, 26.2, 'treePine'], [22, 26.2, 'treePine'],
+      [30, 26.5, 'treePine'], [4, 18.0, 'treePine'], [8, 17.5, 'treePine'], [17, 18.2, 'treePine'],
+      [21, 18.2, 'treePine'], [4, 11.0, 'treePine'], [9, 10.5, 'treePine'], [15, 11.2, 'treePine'],
+      [22, 10.5, 'treePine'], [5, 5.5, 'treePine'], [12, 5.5, 'treePine'], [19, 6.0, 'treePine'],
+      // Cerejeiras de Primavera
+      [30, 19.2, 'treeSpring'], [35, 19.2, 'treeSpring'], [44, 19.0, 'treeSpring'],
+      [53, 19.0, 'treeSpring'], [62, 19.2, 'treeSpring'], [71, 18.8, 'treeSpring'],
+      [29, 9.5, 'treeSpring'], [32, 5.2, 'treeSpring'], [44, 5.5, 'treeSpring'],
+      [50, 6.5, 'treeSpring'], [57, 6.0, 'treeSpring'], [70, 13.5, 'treeSpring'],
+      [71, 8.5, 'treeSpring'], [71, 4.2, 'treeSpring'], [58, 3.2, 'treeSpring'],
     ];
 
     for (const [tx, ty, kind] of candidates) {
@@ -470,8 +616,8 @@ export class Nosso2026Game {
         }
       }
 
-      const gx = 43.2 * TILE;
-      const gy = 4.5 * TILE;
+      const gx = SHRINE_TX * TILE;
+      const gy = SHRINE_TY * TILE;
       if (Math.hypot(world.x - gx, world.y - gy) < 42) {
         const lead = this.getLeader();
         if (Math.hypot(lead.x - gx, lead.y - gy) < 85) {
@@ -610,6 +756,19 @@ export class Nosso2026Game {
   }
 
   openMemory(mem) {
+    if (!this.isMemoryUnlocked(mem)) {
+      const nextIdx = this.getNextRequiredIndex();
+      const nextMem = MEMORIAS[nextIdx];
+      sound.playSwitch();
+      this.callbacks.onDialogue?.({
+        speakerKey: this.leadKey,
+        speakerName: this.getLeader().name,
+        text: nextMem
+          ? `Calma! Primeiro precisamos coletar o objetivo ${nextMem.mes} (${nextMem.titulo}) antes de abrir ${mem.mes}. Siga a seta guia! ✨`
+          : `Vamos seguir a ordem das nossas memórias! ✨`,
+      });
+      return;
+    }
     const isNew = !this.visited.has(mem.id);
     if (isNew) {
       this.visited.add(mem.id);
@@ -643,7 +802,7 @@ export class Nosso2026Game {
     }
     sound.playFanfare();
     this.finalOpened = true;
-    this.spawnConfetti(43.2 * TILE, 4 * TILE, 42);
+    this.spawnConfetti(SHRINE_TX * TILE, (SHRINE_TY - 0.5) * TILE, 42);
     this.setPaused(true);
     this.callbacks.onOpenFinalLetter?.(CONFIG.cartaFinal);
   }
@@ -666,12 +825,11 @@ export class Nosso2026Game {
   getRegionNameAt(wx, wy) {
     const tx = Math.floor(wx / TILE);
     const ty = Math.floor(wy / TILE);
-    if (ty >= 35) return 'Costa Dourada · Verão';
-    if (ty >= 28 && tx < 33) return 'Costa Dourada · Verão';
-    if (ty >= 17 && tx >= 21) return 'Vila do Outono';
-    if (tx < 24) return 'Bosque das Luzes · Inverno';
-    if (tx >= 39 && ty <= 8) return 'Mirante de 2026';
-    return 'Jardim da Primavera';
+    if (ty >= 40) return tx >= 56 ? 'Praia de Sonho Verde · Verão' : 'Orla de Maceió · Verão';
+    if (tx >= 59 && ty <= 8) return 'Mirante de 2026';
+    if (ty <= 20 && tx >= 27) return 'Jardim das Cerejeiras · Primavera';
+    if (tx < 33) return 'Bosque das Luzes · Inverno';
+    return 'Vila & Campus · Outono';
   }
 
   update(dt) {
@@ -819,17 +977,21 @@ export class Nosso2026Game {
       const d = Math.hypot(lead.x - mx, lead.y - my);
       if (d < bestDist) {
         bestDist = d;
+        const unlocked = this.isMemoryUnlocked(mem);
+        const nextMem = MEMORIAS[this.getNextRequiredIndex()];
         best = {
           type: 'memory',
           memory: mem,
-          label: `${mem.mes} · ${mem.titulo}`,
+          label: unlocked
+            ? `${mem.mes} · ${mem.titulo}`
+            : `🔒 ${mem.mes} · Pegue ${nextMem ? nextMem.mes : 'o anterior'} primeiro`,
           visited: this.visited.has(mem.id),
         };
       }
     }
 
-    const gx = 43.2 * TILE;
-    const gy = 4.6 * TILE;
+    const gx = SHRINE_TX * TILE;
+    const gy = SHRINE_TY * TILE;
     if (Math.hypot(lead.x - gx, lead.y - gy) < 76) {
       best = {
         type: 'final',
@@ -1096,8 +1258,8 @@ export class Nosso2026Game {
     }
 
     drawList.push({
-      y: 4.5 * TILE,
-      draw: () => this.drawFinalShrine(ctx, 43.2 * TILE, 4.5 * TILE),
+      y: SHRINE_TY * TILE,
+      draw: () => this.drawFinalShrine(ctx, SHRINE_TX * TILE, SHRINE_TY * TILE),
     });
 
     for (const ent of Object.values(this.entities)) {
@@ -1240,13 +1402,17 @@ export class Nosso2026Game {
 
   drawMemoryMarker(ctx, mem, x, y) {
     const visited = this.visited.has(mem.id);
-    const bob = Math.sin(this.time * 3 + mem.tileX) * 4;
+    const unlocked = this.isMemoryUnlocked(mem);
+    const locked = !visited && !unlocked;
+    const bob = locked ? 0 : Math.sin(this.time * 3 + mem.tileX) * 4;
     const isNear = this.nearbyTarget?.type === 'memory' && this.nearbyTarget.memory.id === mem.id;
 
     const pulse = 0.25 + Math.sin(this.time * 3.5 + mem.tileY) * 0.1;
     ctx.fillStyle = visited
       ? `rgba(121, 199, 50, ${pulse})`
-      : `rgba(255, 212, 92, ${pulse + 0.14})`;
+      : locked
+        ? 'rgba(80, 62, 48, 0.20)'
+        : `rgba(255, 212, 92, ${pulse + 0.22})`;
     ctx.beginPath();
     ctx.ellipse(x, y + 6, isNear ? 24 : 18, isNear ? 11 : 8, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -1254,38 +1420,50 @@ export class Nosso2026Game {
     // Pedestal de madeira Stardew
     ctx.fillStyle = '#4a210b';
     ctx.fillRect(x - 11, y - 3, 22, 11);
-    ctx.fillStyle = '#b86d32';
+    ctx.fillStyle = locked ? '#876d57' : '#b86d32';
     ctx.fillRect(x - 9, y - 1, 18, 7);
-    ctx.fillStyle = '#e09953';
+    ctx.fillStyle = locked ? '#a88f78' : '#e09953';
     ctx.fillRect(x - 9, y - 1, 18, 2);
 
     // Moldura polaroid dourada flutuante
     const py = Math.round(y - 30 + bob);
     ctx.fillStyle = '#4a210b';
     ctx.fillRect(x - 13, py - 2, 26, 25);
-    ctx.fillStyle = visited ? '#e6fad9' : '#fff8e8';
+    ctx.fillStyle = visited ? '#e6fad9' : locked ? '#d9cec0' : '#fff8e8';
     ctx.fillRect(x - 11, py, 22, 21);
 
-    ctx.fillStyle = visited ? '#5cb828' : '#e05a5a';
+    ctx.fillStyle = visited ? '#5cb828' : locked ? '#8c7e70' : '#e05a5a';
     ctx.fillRect(x - 9, py + 2, 18, 13);
 
-    // Coraçãozinho 16-bit
-    ctx.fillStyle = '#fff9f0';
-    ctx.fillRect(x - 4, py + 5, 3, 3);
-    ctx.fillRect(x + 1, py + 5, 3, 3);
-    ctx.fillRect(x - 3, py + 8, 6, 2);
-    ctx.fillRect(x - 1, py + 10, 2, 2);
+    if (locked) {
+      // Cadeado 16-bit
+      ctx.fillStyle = '#f2e4cf';
+      ctx.fillRect(x - 3, py + 4, 6, 2);
+      ctx.fillRect(x - 3, py + 5, 2, 3);
+      ctx.fillRect(x + 1, py + 5, 2, 3);
+      ctx.fillStyle = '#ffd166';
+      ctx.fillRect(x - 4, py + 8, 8, 6);
+      ctx.fillStyle = '#4a210b';
+      ctx.fillRect(x - 1, py + 10, 2, 2);
+    } else {
+      // Coraçãozinho 16-bit
+      ctx.fillStyle = '#fff9f0';
+      ctx.fillRect(x - 4, py + 5, 3, 3);
+      ctx.fillRect(x + 1, py + 5, 3, 3);
+      ctx.fillRect(x - 3, py + 8, 6, 2);
+      ctx.fillRect(x - 1, py + 10, 2, 2);
+    }
 
-    // Plaquinha de madeira com o mês
+    // Plaquinha de madeira com o número
     ctx.font = 'bold 9px "Press Start 2P", monospace';
     ctx.textAlign = 'center';
-    const badge = visited ? `${mem.mes} ✓` : mem.mes;
+    const badge = visited ? `${mem.mes} ✓` : locked ? `${mem.mes} 🔒` : `${mem.mes} ★`;
     const bw = ctx.measureText(badge).width + 12;
     ctx.fillStyle = '#4a210b';
     ctx.fillRect(Math.round(x - bw / 2 - 2), py - 20, Math.round(bw + 4), 17);
-    ctx.fillStyle = visited ? '#4b8f29' : '#b55e24';
+    ctx.fillStyle = visited ? '#4b8f29' : locked ? '#6e5c4c' : '#c9611e';
     ctx.fillRect(Math.round(x - bw / 2), py - 18, Math.round(bw), 13);
-    ctx.fillStyle = '#fff5d6';
+    ctx.fillStyle = locked ? '#e0d3c3' : '#fff5d6';
     ctx.fillText(badge, x, py - 7);
   }
 
@@ -1580,6 +1758,277 @@ export class Nosso2026Game {
       ctx.fillRect(x + 18, y + 6, w - 36, 12);
       ctx.fillStyle = '#ffd166';
       ctx.fillRect(x + w / 2 - 6, y - 4, 12, 10);
+    } else if (type === 'ferris') {
+      // RODA GIGANTE DA ORLA DE MACEIÓ 16-BIT!
+      const cx = Math.round(x + w / 2);
+      const cy = Math.round(y + h * 0.45);
+      const R = Math.round(w * 0.41);
+      // Base e pernas em A
+      ctx.fillStyle = '#4a210b';
+      ctx.fillRect(cx - 56, y + h - 18, 112, 16);
+      ctx.fillStyle = '#d9b589';
+      ctx.fillRect(cx - 52, y + h - 14, 104, 10);
+      ctx.strokeStyle = '#4a210b';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(cx - 42, y + h - 14);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx + 42, y + h - 14);
+      ctx.stroke();
+      ctx.strokeStyle = '#f2e3c6';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cx - 42, y + h - 14);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx + 42, y + h - 14);
+      ctx.stroke();
+      // Aro externo e interno + raios girando suavemente
+      const rot = this.time * 0.25;
+      ctx.strokeStyle = '#4a210b';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#fff5d6';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 0.62, 0, Math.PI * 2);
+      ctx.stroke();
+      const colors = ['#e65c5c', '#4ea8de', '#ffd166', '#5cb85c', '#f28482', '#9b5de5', '#ff9f43', '#48cae4'];
+      for (let i = 0; i < 8; i++) {
+        const ang = rot + (i * Math.PI) / 4;
+        const gx = Math.round(cx + Math.cos(ang) * R);
+        const gy = Math.round(cy + Math.sin(ang) * R);
+        ctx.strokeStyle = '#d9c3a3';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(gx, gy);
+        ctx.stroke();
+        // Cabine pendente
+        ctx.fillStyle = '#4a210b';
+        ctx.fillRect(gx - 9, gy - 4, 18, 16);
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.fillRect(gx - 7, gy - 2, 14, 12);
+        ctx.fillStyle = '#fff5d6';
+        ctx.fillRect(gx - 5, gy, 10, 5);
+      }
+      // Miolo central dourado
+      ctx.fillStyle = '#4a210b';
+      ctx.fillRect(cx - 10, cy - 10, 20, 20);
+      ctx.fillStyle = '#ffd166';
+      ctx.fillRect(cx - 7, cy - 7, 14, 14);
+      // Plaquinha
+      ctx.fillStyle = '#4a210b';
+      ctx.fillRect(cx - 46, y + h - 22, 92, 14);
+      ctx.fillStyle = '#fff5d6';
+      ctx.font = 'bold 7px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('RODA GIGANTE', cx, y + h - 12);
+    } else if (type === 'university') {
+      // CAMPUS UFAL (PRÉDIO CLÁSSICO 16-BIT)
+      ctx.fillStyle = '#4a210b';
+      ctx.fillRect(x, y + 36, w, h - 38);
+      ctx.fillStyle = '#f2e2c4';
+      ctx.fillRect(x + 4, y + 40, w - 8, h - 46);
+      // Telhado azul-ardósia clássico + frontão triangular
+      ctx.fillStyle = '#332620';
+      ctx.fillRect(x - 6, y + 10, w + 12, 32);
+      ctx.fillStyle = '#3b5e82';
+      ctx.fillRect(x - 2, y + 14, w + 4, 24);
+      ctx.fillStyle = '#5a84ad';
+      ctx.fillRect(x + 6, y + 16, w - 12, 8);
+      // Frontão central
+      ctx.fillStyle = '#4a210b';
+      ctx.beginPath();
+      ctx.moveTo(x + w / 2 - 54, y + 42);
+      ctx.lineTo(x + w / 2, y + 4);
+      ctx.lineTo(x + w / 2 + 54, y + 42);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#f7ebd2';
+      ctx.beginPath();
+      ctx.moveTo(x + w / 2 - 46, y + 40);
+      ctx.lineTo(x + w / 2, y + 10);
+      ctx.lineTo(x + w / 2 + 46, y + 40);
+      ctx.closePath();
+      ctx.fill();
+      // 4 colunas brancas
+      for (const cx of [x + 24, x + 64, x + w - 76, x + w - 36]) {
+        ctx.fillStyle = '#4a210b';
+        ctx.fillRect(cx, y + 46, 14, h - 54);
+        ctx.fillStyle = '#fff9eb';
+        ctx.fillRect(cx + 2, y + 48, 10, h - 58);
+      }
+      // Porta dupla central + janelas
+      ctx.fillStyle = '#4a210b';
+      ctx.fillRect(x + w / 2 - 20, y + h - 54, 40, 50);
+      ctx.fillStyle = '#8c4b22';
+      ctx.fillRect(x + w / 2 - 16, y + h - 50, 32, 46);
+      ctx.fillStyle = '#ffe599';
+      ctx.fillRect(x + w / 2 - 12, y + h - 44, 10, 18);
+      ctx.fillRect(x + w / 2 + 2, y + h - 44, 10, 18);
+      for (const jx of [x + 42, x + w - 58]) {
+        ctx.fillStyle = '#4a210b';
+        ctx.fillRect(jx, y + 58, 18, 26);
+        ctx.fillStyle = '#9ad1f5';
+        ctx.fillRect(jx + 2, y + 60, 14, 22);
+      }
+      // Placa UFAL
+      ctx.fillStyle = '#24476e';
+      ctx.fillRect(x + w / 2 - 34, y + 26, 68, 16);
+      ctx.fillStyle = '#ffd166';
+      ctx.font = 'bold 9px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('UFAL', x + w / 2, y + 38);
+    } else if (type === 'busstation') {
+      // RODOVIÁRIA + ÔNIBUS PIXEL ART
+      ctx.fillStyle = '#4a210b';
+      ctx.fillRect(x, y + 20, w, 24);
+      ctx.fillStyle = '#c45b2c';
+      ctx.fillRect(x + 4, y + 24, w - 8, 16);
+      // Pilares da cobertura
+      ctx.fillStyle = '#4a210b';
+      ctx.fillRect(x + 10, y + 44, 10, h - 48);
+      ctx.fillRect(x + w - 20, y + 44, 10, h - 48);
+      ctx.fillStyle = '#d9b589';
+      ctx.fillRect(x + 12, y + 44, 6, h - 50);
+      ctx.fillRect(x + w - 18, y + 44, 6, h - 50);
+      // Plataforma de concreto
+      ctx.fillStyle = '#b8a894';
+      ctx.fillRect(x + 6, y + h - 22, w - 12, 18);
+      // Ônibus estacionado
+      const bx = x + 30;
+      const by = y + h - 68;
+      ctx.fillStyle = '#4a210b';
+      ctx.fillRect(bx, by, w - 60, 46);
+      ctx.fillStyle = '#f2b749';
+      ctx.fillRect(bx + 3, by + 3, w - 66, 38);
+      ctx.fillStyle = '#fff8e8';
+      ctx.fillRect(bx + 3, by + 3, w - 66, 12);
+      // Janelas do ônibus
+      for (let j = 0; j < 4; j++) {
+        ctx.fillStyle = '#5c94bd';
+        ctx.fillRect(bx + 10 + j * 30, by + 16, 22, 14);
+      }
+      // Rodas
+      ctx.fillStyle = '#241c1a';
+      ctx.fillRect(bx + 18, by + 38, 18, 12);
+      ctx.fillRect(bx + w - 96, by + 38, 18, 12);
+      // Placa RODOVIÁRIA
+      ctx.fillStyle = '#4a210b';
+      ctx.fillRect(x + w / 2 - 54, y + 10, 108, 16);
+      ctx.fillStyle = '#fff5d6';
+      ctx.font = 'bold 8px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('RODOVIÁRIA', x + w / 2, y + 21);
+    } else if (type === 'restaurant') {
+      // RESTAURANTE VERO & MEDITERRÂNEO
+      ctx.fillStyle = '#4a210b';
+      ctx.fillRect(x, y + 36, w, h - 38);
+      ctx.fillStyle = '#f5e1be';
+      ctx.fillRect(x + 4, y + 40, w - 8, h - 46);
+      // Telhado terracota mediterrâneo
+      ctx.fillStyle = '#4a210b';
+      ctx.fillRect(x - 6, y + 6, w + 12, 34);
+      ctx.fillStyle = '#a8442a';
+      ctx.fillRect(x - 2, y + 10, w + 4, 26);
+      ctx.fillStyle = '#cf603c';
+      for (let rx = x; rx < x + w - 6; rx += 16) {
+        ctx.fillRect(rx, y + 14, 10, 18);
+      }
+      // Toldo listrado verde-oliva e creme
+      for (let i = 0; i < 8; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#3f6e43' : '#fff6e0';
+        ctx.fillRect(x + 6 + i * ((w - 12) / 8), y + 40, (w - 12) / 8, 16);
+      }
+      // Porta + janelas quentes à luz de velas
+      ctx.fillStyle = '#4a210b';
+      ctx.fillRect(x + 18, y + h - 56, 30, 52);
+      ctx.fillStyle = '#733b1d';
+      ctx.fillRect(x + 22, y + h - 52, 22, 48);
+      ctx.fillStyle = '#4a210b';
+      ctx.fillRect(x + 64, y + 64, w - 84, 38);
+      ctx.fillStyle = '#ffd98a';
+      ctx.fillRect(x + 68, y + 68, w - 92, 30);
+      // Placa VERO
+      ctx.fillStyle = '#2d4f30';
+      ctx.fillRect(x + w / 2 - 44, y + 14, 88, 16);
+      ctx.fillStyle = '#ffe599';
+      ctx.font = 'bold 8px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('VERO', x + w / 2, y + 25);
+    } else if (type === 'stage') {
+      // PALCO DE SHOWS & CALOURADA
+      ctx.fillStyle = '#4a210b';
+      ctx.fillRect(x, y + h - 42, w, 38);
+      ctx.fillStyle = '#9c5b2b';
+      ctx.fillRect(x + 4, y + h - 38, w - 8, 30);
+      ctx.fillStyle = '#c47c41';
+      ctx.fillRect(x + 4, y + h - 38, w - 8, 8);
+      // Fundo do palco + arco de luzes
+      ctx.fillStyle = '#2b1c36';
+      ctx.fillRect(x + 10, y + 18, w - 20, h - 56);
+      ctx.fillStyle = '#4a210b';
+      ctx.fillRect(x + 6, y + 12, w - 12, 14);
+      // Holofotes coloridos
+      const bulbs = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#ff70a6', '#ffca3a'];
+      for (let i = 0; i < bulbs.length; i++) {
+        ctx.fillStyle = bulbs[i];
+        ctx.fillRect(x + 18 + i * 28, y + 22, 10, 8);
+      }
+      // Caixas de som nas laterais
+      ctx.fillStyle = '#1f1b24';
+      ctx.fillRect(x + 14, y + h - 72, 22, 34);
+      ctx.fillRect(x + w - 36, y + h - 72, 22, 34);
+      ctx.fillStyle = '#554d61';
+      ctx.fillRect(x + 18, y + h - 66, 14, 10);
+      ctx.fillRect(x + w - 32, y + h - 66, 14, 10);
+      // Placa PALCO
+      ctx.fillStyle = '#ffd166';
+      ctx.font = 'bold 8px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('PALCO & FESTA', x + w / 2, y + 22);
+    } else if (type === 'familyhouse') {
+      // CASINHA ACOLHEDORA DA FAMÍLIA / BEIRA DO LAGO
+      ctx.fillStyle = '#4a210b';
+      ctx.fillRect(x + 4, y + 40, w - 8, h - 44);
+      ctx.fillStyle = '#fae6c3';
+      ctx.fillRect(x + 8, y + 44, w - 16, h - 52);
+      // Telhado azul/petróleo ou telha aconchegante
+      ctx.fillStyle = '#4a210b';
+      ctx.fillRect(x - 4, y + 10, w + 8, 36);
+      ctx.fillStyle = '#b85035';
+      ctx.fillRect(x, y + 14, w, 28);
+      ctx.fillStyle = '#d96e4c';
+      ctx.fillRect(x + 6, y + 18, w - 12, 10);
+      // Chaminé
+      ctx.fillStyle = '#4a210b';
+      ctx.fillRect(x + w - 32, y, 18, 22);
+      ctx.fillStyle = '#9e5440';
+      ctx.fillRect(x + w - 30, y + 2, 14, 18);
+      // Porta e janelinhas com floreira
+      ctx.fillStyle = '#4a210b';
+      ctx.fillRect(x + w / 2 - 14, y + h - 52, 28, 46);
+      ctx.fillStyle = '#995226';
+      ctx.fillRect(x + w / 2 - 10, y + h - 48, 20, 42);
+      for (const jx of [x + 20, x + w - 44]) {
+        ctx.fillStyle = '#4a210b';
+        ctx.fillRect(jx, y + 58, 24, 24);
+        ctx.fillStyle = '#ffe599';
+        ctx.fillRect(jx + 2, y + 60, 20, 20);
+        // Floreira
+        ctx.fillStyle = '#3d7d2c';
+        ctx.fillRect(jx, y + 82, 24, 6);
+        ctx.fillStyle = '#ff70a6';
+        ctx.fillRect(jx + 4, y + 80, 4, 4);
+        ctx.fillRect(jx + 14, y + 80, 4, 4);
+      }
     }
   }
 
@@ -1690,6 +2139,48 @@ export class Nosso2026Game {
       ctx.fillRect(x - 7, y - 28, 14, 10);
       ctx.fillStyle = '#e04242'; // bandeirinha levantada!
       ctx.fillRect(x + 7, y - 34, 4, 10);
+    } else if (type === 'xmastree') {
+      // ÁRVORE DE NATAL 16-BIT ILUMINADA!
+      ctx.fillStyle = 'rgba(38, 22, 12, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 4, 24, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Tronco
+      ctx.fillStyle = '#4a210b';
+      ctx.fillRect(x - 7, y - 10, 14, 14);
+      ctx.fillStyle = '#8c4b22';
+      ctx.fillRect(x - 5, y - 8, 10, 10);
+      // 3 camadas de pinheiro
+      const layers = [
+        { y: y - 28, w: 46, h: 22 },
+        { y: y - 48, w: 36, h: 22 },
+        { y: y - 66, w: 24, h: 20 },
+      ];
+      for (const L of layers) {
+        ctx.fillStyle = '#12331c';
+        ctx.fillRect(x - L.w / 2 - 2, L.y - 2, L.w + 4, L.h + 4);
+        ctx.fillStyle = '#1e5c2c';
+        ctx.fillRect(x - L.w / 2, L.y, L.w, L.h);
+        ctx.fillStyle = '#2e823a';
+        ctx.fillRect(x - L.w / 2 + 4, L.y + 2, L.w - 8, L.h - 8);
+      }
+      // Bolinhas coloridas & pisca-pisca
+      const orn = [
+        [-12, -16, '#e63946'], [10, -18, '#ffd166'], [0, -24, '#4ea8de'],
+        [-8, -36, '#ffd166'], [9, -38, '#ff70a6'], [-2, -46, '#e63946'],
+        [4, -56, '#ffd166'], [-5, -58, '#4ea8de'],
+      ];
+      for (const [ox, oy, col] of orn) {
+        ctx.fillStyle = col;
+        ctx.fillRect(x + ox, y + oy, 5, 5);
+      }
+      // Estrela dourada no topo
+      ctx.fillStyle = '#4a210b';
+      ctx.fillRect(x - 6, y - 78, 12, 12);
+      ctx.fillStyle = '#ffd166';
+      ctx.fillRect(x - 4, y - 76, 8, 8);
+      ctx.fillStyle = '#fff8cc';
+      ctx.fillRect(x - 2, y - 74, 4, 4);
     }
   }
 
@@ -1801,8 +2292,8 @@ export class Nosso2026Game {
       ty = (nextMem.tileY + 0.5) * TILE;
       label = nextMem.mes;
     } else if (!this.finalOpened) {
-      tx = 43.2 * TILE;
-      ty = 4.5 * TILE;
+      tx = SHRINE_TX * TILE;
+      ty = SHRINE_TY * TILE;
       label = '💌';
     } else {
       return;
@@ -1852,6 +2343,145 @@ export class Nosso2026Game {
     ctx.fillStyle = '#4a210b';
     ctx.fillText(label, 0, 1);
     ctx.restore();
+  }
+
+  renderFullMapToCanvas(outCanvas, { showGrid = true, margin = 40 } = {}) {
+    const mapPxW = MAP_W * TILE;
+    const mapPxH = MAP_H * TILE;
+    outCanvas.width = mapPxW + margin * 2;
+    outCanvas.height = mapPxH + margin * 2;
+    const ctx = outCanvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    // Moldura externa madeira/pergaminho Stardew
+    ctx.fillStyle = '#4a210b';
+    ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+    ctx.fillStyle = '#fce4b0';
+    ctx.fillRect(4, 4, outCanvas.width - 8, outCanvas.height - 8);
+    ctx.fillStyle = '#4a210b';
+    ctx.fillRect(margin - 3, margin - 3, mapPxW + 6, mapPxH + 6);
+
+    ctx.save();
+    ctx.translate(margin, margin);
+    ctx.beginPath();
+    ctx.rect(0, 0, mapPxW, mapPxH);
+    ctx.clip();
+
+    // 1. Terreno completo
+    for (let ty = 0; ty < MAP_H; ty++) {
+      for (let tx = 0; tx < MAP_W; tx++) {
+        const code = this.map[ty][tx];
+        const variant = (tx * 7 + ty * 13) % 3;
+        let img;
+        switch (code) {
+          case T_SUMMER: img = this.sprites.tiles.grassSummer[variant]; break;
+          case T_AUTUMN: img = this.sprites.tiles.grassAutumn[variant]; break;
+          case T_WINTER: img = this.sprites.tiles.grassWinter[variant]; break;
+          case T_SPRING: img = this.sprites.tiles.grassSpring[variant]; break;
+          case T_SAND: img = this.sprites.tiles.sand[variant % 2]; break;
+          case T_WATER: img = this.sprites.tiles.water[0]; break;
+          case T_PATH: img = this.sprites.tiles.path[variant]; break;
+          case T_WOOD: img = this.sprites.tiles.wood; break;
+          case T_STONE: img = this.sprites.tiles.stone; break;
+          default: img = this.sprites.tiles.grassSummer[0];
+        }
+        ctx.drawImage(img, tx * TILE, ty * TILE);
+        if (code === T_PATH || code === T_SAND) {
+          this.drawStardewGrassEdges(ctx, tx, ty);
+        }
+        if (code === T_WATER && ty > 0 && this.map[ty - 1][tx] !== T_WATER && this.map[ty - 1][tx] !== T_WOOD) {
+          ctx.fillStyle = '#8c5a2b';
+          ctx.fillRect(tx * TILE, ty * TILE, TILE, 3);
+          ctx.fillStyle = 'rgba(255, 249, 232, 0.72)';
+          ctx.fillRect(tx * TILE, ty * TILE + 3, TILE, 3);
+        }
+      }
+    }
+
+    // 2. Decorações planas
+    for (const d of this.decorations) {
+      if (d.type === 'picnic') this.drawPicnic(ctx, d.x, d.y);
+      else if (d.type === 'crops') this.drawCrops(ctx, d.x, d.y);
+    }
+
+    // 3. Objetos ordenados por Y (SEM marcadores de memória!)
+    const drawList = [];
+    for (const b of this.buildings) {
+      drawList.push({ y: b.y + b.h - 4, draw: () => this.drawBuilding(ctx, b) });
+    }
+    for (const t of this.trees) {
+      drawList.push({
+        y: t.y,
+        draw: () => {
+          const img = this.sprites.props[t.kind];
+          ctx.drawImage(img, Math.round(t.x - img.width / 2), Math.round(t.y - img.height + 12));
+        },
+      });
+    }
+    for (const sp of this.stardewProps) {
+      drawList.push({
+        y: sp.y,
+        draw: () => {
+          const img = this.sprites.props[sp.kind];
+          ctx.drawImage(img, Math.round(sp.x - img.width / 2), Math.round(sp.y - img.height + 8));
+        },
+      });
+    }
+    for (const l of this.lamps) {
+      drawList.push({
+        y: l.y,
+        draw: () => {
+          const img = this.sprites.props.lamp;
+          ctx.drawImage(img, Math.round(l.x - img.width / 2), Math.round(l.y - img.height + 6));
+        },
+      });
+    }
+    for (const d of this.decorations) {
+      if (d.type === 'picnic' || d.type === 'crops') continue;
+      drawList.push({ y: d.y, draw: () => this.drawDecoration(ctx, d) });
+    }
+    drawList.push({
+      y: SHRINE_TY * TILE,
+      draw: () => this.drawFinalShrine(ctx, SHRINE_TX * TILE, SHRINE_TY * TILE),
+    });
+
+    drawList.sort((a, b) => a.y - b.y);
+    for (const item of drawList) item.draw();
+
+    // Grade sutil 5x5 tiles para facilitar marcar os objetivos
+    if (showGrid) {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 1;
+      for (let tx = 5; tx < MAP_W; tx += 5) {
+        ctx.beginPath();
+        ctx.moveTo(tx * TILE + 0.5, 0);
+        ctx.lineTo(tx * TILE + 0.5, mapPxH);
+        ctx.stroke();
+      }
+      for (let ty = 5; ty < MAP_H; ty += 5) {
+        ctx.beginPath();
+        ctx.moveTo(0, ty * TILE + 0.5);
+        ctx.lineTo(mapPxW, ty * TILE + 0.5);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // Régua de coordenadas nas margens (X: 0..75, Y: 0..55)
+    ctx.fillStyle = '#4a210b';
+    ctx.font = 'bold 14px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let tx = 0; tx <= MAP_W; tx += 5) {
+      const px = margin + tx * TILE;
+      ctx.fillText(String(tx), px, margin / 2);
+      ctx.fillText(String(tx), px, outCanvas.height - margin / 2);
+    }
+    for (let ty = 0; ty <= MAP_H; ty += 5) {
+      const py = margin + ty * TILE;
+      ctx.fillText(String(ty), margin / 2, py);
+      ctx.fillText(String(ty), outCanvas.width - margin / 2, py);
+    }
   }
 
   loop(ts) {

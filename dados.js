@@ -73,8 +73,8 @@ export const MEMORIAS = [
     texto:
       'Foi um Ano Novo incrível. A gente já imaginava como seria por ter vivido isso no ano anterior, mas dessa vez teve um gosto muito mais de casa, justamente por eu já conhecer a sua família e o lugar. Eu guardo com muito carinho aquele sentimento quente de ver o sol nascer e vibrar por um ano de muitas conquistas — mal imaginava o quanto a gente estava preparando um ano tão brilhante para nós dois.',
     nota: 'Fotos 1–4 · O começo do nosso 2026 🌅',
-    tileX: 9,
-    tileY: 36,
+    tileX: 19,
+    tileY: 54,
   },
   {
     id: 'm02',
@@ -88,8 +88,8 @@ export const MEMORIAS = [
     texto:
       'A gente foi passear e conhecer a roda gigante pela primeira vez com a sua família, suas irmãs e seus cunhados. Foi muito gostosinha a sensação de ter esse passeio romântico em família. Mesmo com a vontade enorme de andar na roda gigante, ainda não tinha chegado a hora — mas esse momento especial ainda ia acontecer.',
     nota: 'Foto 5 · Orla de Maceió em família 🎡',
-    tileX: 14,
-    tileY: 36,
+    tileX: 26,
+    tileY: 48,
   },
   {
     id: 'm03',
@@ -103,8 +103,8 @@ export const MEMORIAS = [
     texto:
       'Logo no começo do ano veio a notícia da minha cirurgia, que me abalou muito e deu início a uma jornada bem traumática — algo que me baqueou bastante e mexe comigo até hoje. Mas você se fez presente do início ao fim e, com certeza, sem você eu talvez nem tivesse conseguido passar por tudo isso. Você me deu forças que eu nunca conseguiria buscar em canto nenhum. Você realmente salvou a minha vida ali, e eu vou guardar para sempre a lembrança do seu apoio e o quanto foi engrandecedor ter uma companheira tão incrível ao meu lado.',
     nota: 'Fotos 6–9 · Você foi a minha força 🤍',
-    tileX: 19,
-    tileY: 38,
+    tileX: 33,
+    tileY: 48,
   },
   {
     id: 'm04',
@@ -118,8 +118,8 @@ export const MEMORIAS = [
     texto:
       'Quando saiu a nota, a gente já imaginava o que viria pela frente. Foram dias bem complicados batalhando para entender como usar o sistema ao seu favor — ao nosso favor, né? Foram semanas bem difíceis, mas também cheias de esperança.',
     nota: 'Fotos 10–11 · Semanas cheias de esperança ✨',
-    tileX: 23,
-    tileY: 36,
+    tileX: 36,
+    tileY: 48,
   },
   {
     id: 'm05',
@@ -140,8 +140,8 @@ export const MEMORIAS = [
     texto:
       'O resultado da aprovação foi incrível, a realização de um sonho — de vários sonhos, na verdade —, porque você abrilhantou as nossas vidas. Depois de tanto tempo lutando e tantos dias difíceis, você finalmente estourou o champanhe e chegou lá. Foi um marco que vai ficar salvo para o resto das nossas vidas. Vou guardar para sempre com muito carinho o seu rostinho choroso dizendo: \'olha pra mim, eu consegui\'.',
     nota: 'Fotos 12–17 · "Olha pra mim, eu consegui" 🥂✨',
-    tileX: 28,
-    tileY: 36,
+    tileX: 41,
+    tileY: 47,
   },
   {
     id: 'm06',
@@ -155,8 +155,8 @@ export const MEMORIAS = [
     texto:
       'Eu vou guardar para sempre essa foto sua chorando no meu colo, porque ali começava um novo capítulo do nosso relacionamento, que deixava de ser um namoro comum para virar um relacionamento à distância. A gente até imaginava que seria difícil, mas nenhum preparo seria suficiente para o quão desafiadora essa jornada realmente é. Ali começavam os seis anos mais difíceis das nossas vidas, mas com um propósito gigante por trás de tudo isso. Para mim, é um marco muito importante: difícil, sim, mas também muito engrandecedor.',
     nota: 'Foto 18 · O início de um novo capítulo 💛',
-    tileX: 32,
-    tileY: 35,
+    tileX: 49,
+    tileY: 48,
   },
   {
     id: 'm07',
@@ -170,8 +170,8 @@ export const MEMORIAS = [
     texto:
       'A cerimônia do jaleco foi um episódio bem legal, porque eu finalmente conheci a sua nova casinha — tanto a faculdade, a UFAL, quanto o dia em que conhecemos a casinha da beira do lago. Foi uma passagem muito significativa, e toda aquela cerimônia coroou ainda mais o sentimento de realização.',
     nota: 'Foto 19 · Cerimônia do jaleco na UFAL 🩺',
-    tileX: 26,
-    tileY: 31,
+    tileX: 56,
+    tileY: 47,
   },
   {
     id: 'm08',
@@ -185,8 +185,8 @@ export const MEMORIAS = [
     texto:
       'Esse passeio na roda gigante foi bem marcante porque simbolizou o início da nossa nova rotina à distância: aproveitar cada pequena janela do ano para viver passeios que fiquem marcados na memória. E um dos primeiros foi justamente realizar aquela vontade de andar na roda gigante que a gente não tinha conseguido em janeiro. Ficou aí o primeiro de muitos encontros dessa nossa jornada.',
     nota: 'Foto 20 · O primeiro de muitos encontros 🎡',
-    tileX: 21,
-    tileY: 32,
+    tileX: 56,
+    tileY: 42,
   },
   {
     id: 'm09',
@@ -200,8 +200,8 @@ export const MEMORIAS = [
     texto:
       'Veio aí a nossa primeira festinha de faculdade — e tinha que ser logo da Cangaço, claro, onde eu conheci alguns dos seus amigos. Também marcou o início de um trabalho mental meu com festas universitárias, que foram, são e continuam sendo um pouco difíceis de lidar, mas que fazem parte dessa fase acadêmica. E, acima de tudo, foi muito divertido: a nossa primeira festinha estilo balada que a gente sempre quis ir juntos, e logo na Cangaço.',
     nota: 'Fotos 21–22 · Primeira festinha universitária juntos 🎉',
-    tileX: 15,
-    tileY: 30,
+    tileX: 62,
+    tileY: 40,
   },
   {
     id: 'm10',
@@ -215,8 +215,8 @@ export const MEMORIAS = [
     texto:
       'Eu lembro bem desse dia: você precisava muito estudar, mas eu queria estar ali te dando apoio, então fiquei do seu lado enquanto você estudava. Foi muito legal poder te acompanhar dessa forma, ainda na casa de tia Carol — o primeiro de muitos encontros de estudo que a gente ainda vai ter juntos.',
     nota: 'Foto 23 · Primeiro de muitos encontros de estudo 📚',
-    tileX: 36,
-    tileY: 34,
+    tileX: 68,
+    tileY: 37,
   },
   {
     id: 'm11',
@@ -230,8 +230,8 @@ export const MEMORIAS = [
     texto:
       'Essa foto eu achei muito simbólica porque agora mostrava o olhar contrário: antes era você indo embora e eu chorando vendo você partir; dessa vez, os papéis se inverteram. Agora a nossa vida é assim — às vezes você vai, às vezes eu vou, e a perspectiva fica se alternando. É muito significativo esse \'vai, volta, espera, fica\'... faz parte do processo.',
     nota: 'Foto 24 · Vai, volta, espera, fica 🚌💛',
-    tileX: 41,
-    tileY: 33,
+    tileX: 68,
+    tileY: 32,
   },
   {
     id: 'm12',
@@ -245,8 +245,8 @@ export const MEMORIAS = [
     texto:
       'Logo depois veio essa surpresa que era para ser só uma validação, mas que você, principalmente, fez se tornar a minha realidade. Chegou a notícia da aprovação no FIES e aquela ligação incrível em que você me convenceu a abraçar essa ideia.',
     nota: 'Foto 25 · A ligação que mudou tudo 📞✨',
-    tileX: 41,
-    tileY: 29,
+    tileX: 63,
+    tileY: 28,
   },
   {
     id: 'm13',
@@ -260,8 +260,8 @@ export const MEMORIAS = [
     texto:
       'A sua visita surpresa pela minha aprovação foi algo que eu demorei vários minutos para acreditar que estava realmente acontecendo. Mesmo no meio do turbilhão e da correria da faculdade, você fez o sacrifício de vir me ver. Isso ficou marcado na minha cabeça como a prova de que você faz de tudo para me deixar feliz, mesmo a contragosto de muita gente.',
     nota: 'Foto 26 · A surpresa mais inesquecível 🎁💛',
-    tileX: 45,
-    tileY: 26,
+    tileX: 55,
+    tileY: 28,
   },
   {
     id: 'm14',
@@ -275,8 +275,8 @@ export const MEMORIAS = [
     texto:
       'Você ainda aprontou mais uma surpresa junto com as nossas amigas! Esse bolinho e essa saída para jantar foram muito significativos de verdade, não tinha como ter sido melhor. Você manda tão bem nas surpresas que nem se eu tivesse planejado tudo do jeito que sonhava teria saído tão perfeito. Você melhora a minha vida de uma forma incrível.',
     nota: 'Foto 27 · Bolinho e jantar de comemoração 🎂',
-    tileX: 41,
-    tileY: 24,
+    tileX: 45,
+    tileY: 28,
   },
   {
     id: 'm15',
@@ -290,8 +290,8 @@ export const MEMORIAS = [
     texto:
       'Eu lembro de ter me sentido acolhido de uma forma absurda. Foi muito especial ter você aqui comigo, carimbando o início desse meu novo ciclo. Eu sou eternamente grato por tudo o que você faz na minha vida, meu amor.',
     nota: 'Foto 28 · Carimbando um novo ciclo 🚗💛',
-    tileX: 45,
-    tileY: 21,
+    tileX: 35,
+    tileY: 28,
   },
   {
     id: 'm16',
@@ -305,8 +305,8 @@ export const MEMORIAS = [
     texto:
       'Mais uma lembrança boa de passeio: a gente indo assistir a um filme no cinema em Maceió, carimbando mais uma vez esses encontros no meio do ano, aproveitando cada brecha que a faculdade dá para a gente se ver sempre que pode.',
     nota: 'Fotos 29–30 · Cineminha em Maceió 🍿',
-    tileX: 36,
-    tileY: 22,
+    tileX: 35,
+    tileY: 34,
   },
   {
     id: 'm17',
@@ -321,7 +321,7 @@ export const MEMORIAS = [
       'Uma lembrança super especial da gente com a Lulu na sua casa. É sempre muito bom estar com você e com a sua família — entre os nossos encontros românticos e as visitas, ir fortalecendo cada vez mais esse nosso laço familiar.',
     nota: 'Foto 31 · Com a Luluzinha em família 🏡💛',
     tileX: 30,
-    tileY: 22,
+    tileY: 35,
   },
   {
     id: 'm18',
@@ -336,7 +336,7 @@ export const MEMORIAS = [
       'Eu nem lembro o motivo exato de você estar em Recife nesse dia, mas a gente aproveitou para se ver e estudar juntos — performando também, claro! Foi muito bom nos conectarmos nessa jornada em que agora somos parceiros de curso, fazendo de novo a mesma coisa, e sabendo que vai ser assim pelos próximos seis anos das nossas vidas.',
     nota: 'Foto 32 · Parceiros de curso em Recife 📖✨',
     tileX: 25,
-    tileY: 23,
+    tileY: 35,
   },
   {
     id: 'm19',
@@ -351,7 +351,7 @@ export const MEMORIAS = [
       'Eu lembro que estava começando aquele período mais difícil que a gente acabou enfrentando por vários meses — o desafio de se manter conectado e deixar o amor e o romantismo prevalecerem no meio de uma rotina tão pesada. Por isso, a gente fez questão de fazer essa loucura no Dia dos Namorados, se eu não me engano, só para ter esse momentinho super especial nosso.',
     nota: 'Fotos 33–34 · Jantar romântico no Vero 🍷💛',
     tileX: 20,
-    tileY: 22,
+    tileY: 35,
   },
   {
     id: 'm20',
@@ -371,8 +371,8 @@ export const MEMORIAS = [
     texto:
       'E veio aí a tão esperada, sonhada e aguardada festa da aprovação, que mais uma vez você tornou possível — sem você, isso não teria acontecido. Foi o momento de colocar um ponto final nessa fase de vestibulares e celebrar de verdade o sentimento de realização. Você segurando meus cachinhos e logo depois raspando eles, me pintando do mesmo jeito que eu te pintei, marcando o \'fim do começo\'. Finalmente estamos na nossa faculdade dos sonhos, iniciando essa jornada incrível para nos tornarmos grandes médicos.',
     nota: 'Fotos 35–39 · O "fim do começo" 🩺🎊',
-    tileX: 15,
-    tileY: 23,
+    tileX: 14,
+    tileY: 35,
   },
   {
     id: 'm21',
@@ -386,8 +386,8 @@ export const MEMORIAS = [
     texto:
       'Mais uma saída romântica nossa — já que esse ano carimbou de vez os nossos dates! Ir ver Homem-Aranha com você foi especial demais, e ainda inaugurou esse nosso novo formato de foto com a logo em cima, que eu gostei muito. Tudo o que torna a gente único me deixa muito feliz.',
     nota: 'Foto 40 · Date de Homem-Aranha 🕷️🎬',
-    tileX: 11,
-    tileY: 22,
+    tileX: 9,
+    tileY: 35,
   },
   {
     id: 'm22',
@@ -401,8 +401,8 @@ export const MEMORIAS = [
     texto:
       'E aí veio mais uma catequização sua, que me transformou em um grande fã da Marina Sena ali mesmo, dentro do show dela. Foi muito legal — acho que foi o primeiro show que a gente foi juntos, só nós dois, sem família nem nada. Um momento único.',
     nota: 'Foto 41 · Nosso primeiro show só nós dois 🎤✨',
-    tileX: 7,
-    tileY: 24,
+    tileX: 12,
+    tileY: 30,
   },
   {
     id: 'm23',
@@ -416,8 +416,8 @@ export const MEMORIAS = [
     texto:
       'Mais uma lembrança de um encontro em família que foi muito legal. Amo demais ir à praia com você.',
     nota: 'Foto 42 · Praia em Maceió com a família 🏖️',
-    tileX: 11,
-    tileY: 18,
+    tileX: 12,
+    tileY: 24,
   },
   {
     id: 'm24',
@@ -431,8 +431,8 @@ export const MEMORIAS = [
     texto:
       'Finalmente te levei para ver de perto a Incisiva! Foi muito especial a troca de tirante, você conhecer os meus amigos da faculdade e a gente viver esse momento bem de atlética, bem universitário. Que seja o primeiro de muitos, agora com nós dois na faculdade.',
     nota: 'Fotos 43–44 · Incisiva e troca de tirante 🥳',
-    tileX: 11,
-    tileY: 14,
+    tileX: 12,
+    tileY: 18,
   },
   {
     id: 'm25',
@@ -446,8 +446,8 @@ export const MEMORIAS = [
     texto:
       'Essa saída foi muito gostosinha, um verdadeiro vislumbre do que a gente sonha em fazer juntos: viajar para a praia e explorar lugares litorâneos incríveis. É sempre muito especial viver esses momentos a sós e descobrir novas formas de aproveitar a nossa companhia.',
     nota: 'Foto 45 · Praia de Sonho Verde 🌴🌊',
-    tileX: 6,
-    tileY: 13,
+    tileX: 16,
+    tileY: 16,
   },
   {
     id: 'm26',
@@ -461,8 +461,8 @@ export const MEMORIAS = [
     texto:
       'Essa saída veio na véspera de um hiato, já que a gente ia demorar para se ver por causa das provas, e eu tinha certeza de que precisávamos de um momento especial e emblemático antes disso. Acho que foi um dos encontros mais importantes do nosso relacionamento, junto com outros tantos que ficaram marcados aqui. Fica o lembrete especial desse jantar incrível, com direito a menu completo, sobremesa e tudo mais. Mais um de muitos.',
     nota: 'Fotos 46–47 · Jantar mediterrâneo inesquecível 🍽️💛',
-    tileX: 16,
-    tileY: 12,
+    tileX: 22,
+    tileY: 16,
   },
   {
     id: 'm27',
@@ -476,8 +476,8 @@ export const MEMORIAS = [
     texto:
       'Foi um aniversário bem atípico e relativamente difícil, com uma prova pesada logo pela frente, mas você não podia deixar de estar comigo, né? Mesmo por ligação, você se fez presente e tornou o meu dia especial — exatamente como fez com todos os meus momentos ao longo do ano inteiro. Só tenho a te agradecer pelo aniversário incrível que você me deu.',
     nota: 'Foto 48 · Presente mesmo à distância 📱💛',
-    tileX: 21,
-    tileY: 12,
+    tileX: 28,
+    tileY: 16,
   },
   {
     id: 'm28',
@@ -491,8 +491,8 @@ export const MEMORIAS = [
     texto:
       'Logo uma semana depois veio o seu aniversário, que foi inimaginavelmente espetacular. Comemorar o seu dia desse seu jeito artístico e brilhoso — como você sempre foi, é e sempre será — tornou tudo ainda mais mágico. Foi um momento cheio de amor, por você e de você.',
     nota: 'Foto 49 · O dia mais brilhoso do ano 🌸✨',
-    tileX: 25,
-    tileY: 12,
+    tileX: 34,
+    tileY: 16,
   },
   {
     id: 'm29',
@@ -506,8 +506,8 @@ export const MEMORIAS = [
     texto:
       'Essa surpresa foi inacreditável! Você se articulou com as meninas para fazer o meu aniversário com tema de Frozen, e ficou perfeito. Vou guardar para o resto da vida como um dos melhores aniversários que eu já tive.',
     nota: 'Foto 50 · Aniversário surpresa tema Frozen ❄️🎂',
-    tileX: 30,
-    tileY: 12,
+    tileX: 40,
+    tileY: 16,
   },
   {
     id: 'm30',
@@ -521,8 +521,8 @@ export const MEMORIAS = [
     texto:
       'Meio sem querer, aos poucos e sem muita pretensão, eu fui acompanhando Jogos Vorazes vendo um pedaço aqui e outro ali. Quando vi, já estava super por dentro e ansioso para assistir ao filme com você — ainda mais por ser a adaptação de um livro que eu te dei. Amei demais esse cineminha nosso.',
     nota: 'Foto 51 · Cineminha de Jogos Vorazes 🏹🎬',
-    tileX: 34,
-    tileY: 12,
+    tileX: 46,
+    tileY: 16,
   },
   {
     id: 'm31',
@@ -536,8 +536,8 @@ export const MEMORIAS = [
     texto:
       'Foi uma festa bem desafiadora — eu nem imaginava o tanto de perrengue que o dia seguinte ia me trazer —, mas essa cervejada foi muito legal. Eu amo ir para festas com você; viver ao seu lado é realmente espetacular. Espero que o próximo ano traga muitas outras festas para a gente continuar celebrando sempre juntos.',
     nota: 'Fotos 52–54 · Celebrando sempre juntos 🍻✨',
-    tileX: 39,
-    tileY: 12,
+    tileX: 53,
+    tileY: 15,
   },
   {
     id: 'm32',
@@ -551,8 +551,8 @@ export const MEMORIAS = [
     texto:
       'E aí chegou o dia de conhecermos esse pinguinho de gente por quem a gente estava tão ansioso. Enche o meu coração ver como você ama a minha família e faz de tudo para estar perto, cuidando de todo mundo de um jeito que nem eu mesmo consigo. Além disso, esse contato com uma nenenzinha tão novinha faz o meu coração explodir de ansiedade para o dia em que for a nossa própria nenenzinha.',
     nota: 'Foto 55 · Um pinguinho de gente 👶💛',
-    tileX: 43,
-    tileY: 12,
+    tileX: 59,
+    tileY: 16,
   },
   {
     id: 'm33',
@@ -566,8 +566,8 @@ export const MEMORIAS = [
     texto:
       'Um filme tão aguardado por mim que ficou ainda mais especial por assistir ao seu lado. Foi incrível ser o seu \'tirador de dúvidas\' durante o filme enquanto você fazia suas análises críticas e, melhor ainda, suas previsões — porque você consegue prever todos os filmes sem contexto nenhum! Você é incrível, a maior cinéfila que esse Brasil já viu. Carimbou a nossa última ida ao cinema do ano de forma majestosa.',
     nota: 'Foto 56 · A maior cinéfila do Brasil 🎬✨',
-    tileX: 43,
-    tileY: 9,
+    tileX: 64,
+    tileY: 12,
   },
   {
     id: 'm34',
@@ -581,7 +581,7 @@ export const MEMORIAS = [
     texto:
       'Mais uma vez, foi incrível. Eu tenho muita sorte de ter uma companheira espetacular como você, que abraça todos os momentos da minha vida e acolhe a minha família maravilhosamente bem — até porque a minha família também é a sua família. Quero encerrar essa última memória com um belíssimo Feliz Natal, meu amor.',
     nota: 'Foto 57 · Feliz Natal, meu amor 🎄💛',
-    tileX: 43,
-    tileY: 6,
+    tileX: 64,
+    tileY: 7,
   },
 ];

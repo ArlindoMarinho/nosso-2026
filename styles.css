@@ -853,6 +853,24 @@ body {
   background: #edf9e3;
 }
 
+.album-item.next-target {
+  background: #fff4d2;
+  border-color: #d97706;
+  box-shadow: 0 0 0 2px rgba(242, 183, 73, 0.55);
+}
+
+.album-item.locked {
+  opacity: 0.62;
+  cursor: not-allowed;
+  background: #efe2cb;
+  border-color: #9e8a72;
+}
+
+.album-item.locked:hover {
+  transform: none;
+  background: #efe2cb;
+}
+
 .album-item-top {
   display: flex;
   align-items: center;
