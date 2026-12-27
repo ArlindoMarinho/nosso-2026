@@ -136,6 +136,18 @@ export class Nosso2026Game {
     this.minimapBase = this.buildMinimapBase();
     this.minimapCanvas = null;
 
+    this.celebrationTimer = 0;
+    this.fireworkTimer = 0;
+    this.fireworks = [];
+    this.smokePuffs = [];
+    this.smokeTimer = 0;
+    this.seagulls = Array.from({ length: 5 }, (_, i) => ({
+      x: (i * 15 + 6) * TILE,
+      y: (44 + (i % 3) * 3.5) * TILE,
+      vx: 26 + (i % 3) * 8,
+      phase: i * 1.4,
+    }));
+
     this.bindInputs();
     this.handleResize();
     window.addEventListener('resize', () => this.handleResize());
@@ -809,7 +821,14 @@ export class Nosso2026Game {
     }
     sound.playFanfare();
     this.finalOpened = true;
-    this.spawnConfetti(SHRINE_TX * TILE, (SHRINE_TY - 0.5) * TILE, 42);
+    this.celebrationTimer = 16;
+    this.fireworkTimer = 0;
+    this.spawnFireworkBurst(this.viewW * 0.25, this.viewH * 0.26);
+    this.spawnFireworkBurst(this.viewW * 0.75, this.viewH * 0.22);
+    this.spawnFireworkBurst(this.viewW * 0.5, this.viewH * 0.18);
+    this.entities.capivara.hopOffset = 1;
+    this.entities.macaquinho.hopOffset = 1;
+    this.spawnConfetti(SHRINE_TX * TILE, (SHRINE_TY - 0.5) * TILE, 54);
     this.setPaused(true);
     this.callbacks.onOpenFinalLetter?.(CONFIG.cartaFinal);
   }
@@ -846,6 +865,7 @@ export class Nosso2026Game {
     this.updateAmbientParticles(dt);
     this.updateFxParticles(dt);
     this.updateBubbles(dt);
+    this.updateLivingWorld(dt);
 
     if (!this.started || this.paused) {
       this.updateCamera(dt);
@@ -1285,14 +1305,16 @@ export class Nosso2026Game {
     // 4. Luzes quentes de fim de tarde
     this.drawWarmLights(ctx);
 
-    // 5. Partículas & balões
+    // 5. Partículas, detalhes vivos & balões
     this.drawParticles(ctx);
+    this.drawLivingWorld(ctx);
     this.drawBubbles(ctx);
 
     ctx.restore();
 
     // 6. Ciclo de iluminação dinâmico (Amanhecer -> Pôr do Sol -> Noite Estrelada)
     this.drawAtmosphereOverlay(ctx);
+    this.drawFireworks(ctx);
 
     if (this.started && !this.paused) {
       this.drawGuidePointer(ctx, camLeft, camTop);
@@ -2170,24 +2192,173 @@ export class Nosso2026Game {
         ctx.fillStyle = '#2e823a';
         ctx.fillRect(x - L.w / 2 + 4, L.y + 2, L.w - 8, L.h - 8);
       }
-      // Bolinhas coloridas & pisca-pisca
+      // Bolinhas coloridas & pisca-pisca animado!
       const orn = [
         [-12, -16, '#e63946'], [10, -18, '#ffd166'], [0, -24, '#4ea8de'],
         [-8, -36, '#ffd166'], [9, -38, '#ff70a6'], [-2, -46, '#e63946'],
         [4, -56, '#ffd166'], [-5, -58, '#4ea8de'],
       ];
-      for (const [ox, oy, col] of orn) {
+      const blinkGroup = Math.floor(this.time * 2.4) % 2;
+      orn.forEach(([ox, oy, col], idx) => {
+        const lit = idx % 2 === blinkGroup;
         ctx.fillStyle = col;
         ctx.fillRect(x + ox, y + oy, 5, 5);
-      }
-      // Estrela dourada no topo
+        if (lit) {
+          ctx.fillStyle = '#fff9d6';
+          ctx.fillRect(x + ox + 1, y + oy + 1, 2, 2);
+        }
+      });
+      // Estrela dourada no topo pulsando
       ctx.fillStyle = '#4a210b';
       ctx.fillRect(x - 6, y - 78, 12, 12);
       ctx.fillStyle = '#ffd166';
       ctx.fillRect(x - 4, y - 76, 8, 8);
-      ctx.fillStyle = '#fff8cc';
+      ctx.fillStyle = Math.sin(this.time * 5) > 0 ? '#ffffff' : '#fff8cc';
       ctx.fillRect(x - 2, y - 74, 4, 4);
     }
+  }
+
+  updateLivingWorld(dt) {
+    // 1. Gaivotas cruzando a Orla de Maceió
+    if (this.seagulls) {
+      for (const g of this.seagulls) {
+        g.x += g.vx * dt;
+        g.phase += dt * 6;
+        if (g.x > (MAP_W + 4) * TILE) {
+          g.x = -3 * TILE;
+        }
+      }
+    }
+
+    // 2. Fumacinha subindo das chaminés (Cabana, Casa da Família, Casinha da Beira do Lago)
+    this.smokeTimer += dt;
+    if (this.smokeTimer >= 0.45) {
+      this.smokeTimer = 0;
+      const chimneys = [
+        { x: 9.0 * TILE, y: 28.0 * TILE },
+        { x: 22.3 * TILE, y: 28.3 * TILE },
+        { x: 71.8 * TILE, y: 24.9 * TILE },
+      ];
+      for (const ch of chimneys) {
+        this.smokePuffs.push({
+          x: ch.x + (Math.random() - 0.5) * 4,
+          y: ch.y,
+          vx: 5 + Math.random() * 4,
+          vy: -14 - Math.random() * 6,
+          size: 5 + Math.random() * 3,
+          life: 1.8,
+          maxLife: 1.8,
+        });
+      }
+    }
+    for (let i = this.smokePuffs.length - 1; i >= 0; i--) {
+      const s = this.smokePuffs[i];
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.size += dt * 3.5;
+      s.life -= dt;
+      if (s.life <= 0) this.smokePuffs.splice(i, 1);
+    }
+
+    // 3. Celebração no Mirante: fogos de artifício pixel-art + pulinhos da Clapivara e Brisinha!
+    if (this.celebrationTimer > 0) {
+      this.celebrationTimer = Math.max(0, this.celebrationTimer - dt);
+      this.fireworkTimer -= dt;
+      if (this.fireworkTimer <= 0) {
+        this.fireworkTimer = 0.65 + Math.random() * 0.55;
+        const fx = this.viewW * (0.14 + Math.random() * 0.72);
+        const fy = this.viewH * (0.12 + Math.random() * 0.36);
+        this.spawnFireworkBurst(fx, fy);
+      }
+      // Pulinhos festivos dos pets mesmo durante a comemoração
+      for (const petKey of ['capivara', 'macaquinho']) {
+        const pet = this.entities[petKey];
+        if (pet.hopOffset > 0) {
+          pet.hopOffset = Math.max(0, pet.hopOffset - dt * 2.4);
+        } else {
+          pet.hopOffset = 1;
+        }
+      }
+    }
+
+    for (let i = this.fireworks.length - 1; i >= 0; i--) {
+      const fw = this.fireworks[i];
+      fw.x += fw.vx * dt;
+      fw.y += fw.vy * dt;
+      fw.vy += 95 * dt;
+      fw.life -= dt;
+      if (fw.life <= 0) this.fireworks.splice(i, 1);
+    }
+  }
+
+  spawnFireworkBurst(sx, sy) {
+    const palettes = [
+      ['#ffd166', '#fff5cc', '#ff9f43'],
+      ['#ff70a6', '#ffd6e7', '#ff4d6d'],
+      ['#4ea8de', '#90e0ef', '#ffffff'],
+      ['#8ac926', '#d8f3dc', '#ffd166'],
+    ];
+    const pal = palettes[Math.floor(Math.random() * palettes.length)];
+    const count = 24;
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.18;
+      const spd = 55 + Math.random() * 95;
+      this.fireworks.push({
+        x: sx,
+        y: sy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 20,
+        color: pal[i % pal.length],
+        size: i % 3 === 0 ? 5 : 4,
+        life: 0.95 + Math.random() * 0.45,
+        maxLife: 1.4,
+      });
+    }
+  }
+
+  drawLivingWorld(ctx) {
+    // Fumacinha das chaminés
+    for (const s of this.smokePuffs) {
+      const a = Math.max(0, (s.life / s.maxLife) * 0.42);
+      ctx.fillStyle = `rgba(255, 250, 240, ${a.toFixed(3)})`;
+      const sz = Math.round(s.size);
+      ctx.fillRect(Math.round(s.x - sz / 2), Math.round(s.y - sz / 2), sz, sz);
+    }
+
+    // Gaivotas pixel-art na Orla de Maceió
+    if (this.seagulls) {
+      for (const g of this.seagulls) {
+        const wingUp = Math.sin(g.phase) > 0;
+        const gx = Math.round(g.x);
+        const gy = Math.round(g.y + Math.sin(g.phase * 0.5) * 3);
+        ctx.fillStyle = 'rgba(40, 25, 15, 0.22)';
+        ctx.fillRect(gx - 4, gy + 24, 10, 3); // sombrinha na areia/mar
+        ctx.fillStyle = '#fffdf7';
+        if (wingUp) {
+          ctx.fillRect(gx - 6, gy - 3, 4, 2);
+          ctx.fillRect(gx - 2, gy - 1, 5, 2);
+          ctx.fillRect(gx + 3, gy - 3, 4, 2);
+        } else {
+          ctx.fillRect(gx - 6, gy + 1, 4, 2);
+          ctx.fillRect(gx - 2, gy - 1, 5, 2);
+          ctx.fillRect(gx + 3, gy + 1, 4, 2);
+        }
+        ctx.fillStyle = '#4a210b';
+        ctx.fillRect(gx, gy, 2, 1);
+      }
+    }
+  }
+
+  drawFireworks(ctx) {
+    if (!this.fireworks || this.fireworks.length === 0) return;
+    ctx.save();
+    for (const fw of this.fireworks) {
+      const a = Math.max(0, Math.min(1, fw.life / fw.maxLife));
+      ctx.globalAlpha = a;
+      ctx.fillStyle = fw.color;
+      ctx.fillRect(Math.round(fw.x), Math.round(fw.y), fw.size, fw.size);
+    }
+    ctx.restore();
   }
 
   drawWarmLights(ctx) {

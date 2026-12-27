@@ -458,10 +458,23 @@ currentGame = new Nosso2026Game(canvas, {
 renderTitleCast(currentGame.sprites);
 updateHud(currentGame.getProgress());
 
+const musicToast = document.getElementById('music-toast');
+let musicToastTimer = null;
+
+function showMusicToast() {
+  if (!musicToast || sound.muted) return;
+  musicToast.classList.remove('hidden');
+  clearTimeout(musicToastTimer);
+  musicToastTimer = setTimeout(() => {
+    musicToast.classList.add('hidden');
+  }, 5200);
+}
+
 document.getElementById('btn-start').addEventListener('click', () => {
   titleScreen.classList.add('hidden');
   hud.classList.remove('hidden');
   currentGame.startGame();
+  showMusicToast();
 });
 
 btnSwitch.addEventListener('click', () => currentGame.switchLead());
@@ -479,6 +492,8 @@ document.getElementById('hud-status').addEventListener('click', openAlbumHandler
 btnMute.addEventListener('click', () => {
   const muted = sound.toggleMute();
   btnMute.textContent = muted ? '🔇' : '🔊';
+  if (!muted) showMusicToast();
+  else musicToast?.classList.add('hidden');
 });
 
 actionPrompt.addEventListener('click', () => currentGame.triggerInteraction());
@@ -499,6 +514,124 @@ document.getElementById('btn-reset').addEventListener('click', () => {
 
 document.getElementById('letter-close').addEventListener('click', closeModals);
 document.getElementById('letter-back').addEventListener('click', closeModals);
+document.getElementById('letter-album')?.addEventListener('click', () => {
+  letterModal.classList.add('hidden');
+  renderAlbum();
+  albumModal.classList.remove('hidden');
+});
+
+function downloadLetterCard(letter) {
+  const W = 900;
+  const pad = 54;
+  const textW = W - pad * 2;
+  const tmp = document.createElement('canvas');
+  const tctx = tmp.getContext('2d');
+  tctx.font = '700 22px Nunito, sans-serif';
+
+  const wrapLines = (text) => {
+    const words = text.split(' ');
+    const lines = [];
+    let cur = '';
+    for (const w of words) {
+      const test = cur ? `${cur} ${w}` : w;
+      if (tctx.measureText(test).width > textW) {
+        if (cur) lines.push(cur);
+        cur = w;
+      } else {
+        cur = test;
+      }
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  };
+
+  const paraLines = (letter.paragrafos || []).map(wrapLines);
+  const totalLines = paraLines.reduce((acc, l) => acc + l.length, 0);
+  const textHeight = totalLines * 34 + paraLines.length * 18;
+  const photoH = letter.foto ? 340 : 0;
+  const H = 190 + photoH + textHeight + 120;
+
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d');
+
+  // Moldura madeira & pergaminho Stardew Valley
+  ctx.fillStyle = '#4a210b';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#b86d32';
+  ctx.fillRect(10, 10, W - 20, H - 20);
+  ctx.fillStyle = '#4a210b';
+  ctx.fillRect(20, 20, W - 40, H - 40);
+  ctx.fillStyle = '#fce8be';
+  ctx.fillRect(26, 26, W - 52, H - 52);
+
+  // Cabeçalho
+  ctx.fillStyle = '#7b3f19';
+  ctx.fillRect(pad, 50, 250, 28);
+  ctx.fillStyle = '#fff5d6';
+  ctx.font = 'bold 13px monospace';
+  ctx.fillText('MIRANTE DE 2026 · NOSSO 2026', pad + 12, 69);
+
+  ctx.fillStyle = '#4a210b';
+  ctx.font = '800 32px Nunito, sans-serif';
+  ctx.fillText(letter.titulo || 'Para a minha Brilhinho', pad, 120);
+  ctx.fillStyle = '#7a4b2a';
+  ctx.font = '700 18px Nunito, sans-serif';
+  ctx.fillText(letter.data || 'Fim de 2026', pad, 150);
+
+  const finishDraw = (img) => {
+    let y = 175;
+    if (img) {
+      const boxW = textW;
+      const boxH = 310;
+      ctx.fillStyle = '#fffdf6';
+      ctx.fillRect(pad, y, boxW, boxH);
+      ctx.strokeStyle = '#4a210b';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(pad, y, boxW, boxH);
+      const ratio = Math.min((boxW - 20) / img.naturalWidth, (boxH - 20) / img.naturalHeight);
+      const dw = img.naturalWidth * ratio;
+      const dh = img.naturalHeight * ratio;
+      ctx.drawImage(img, pad + (boxW - dw) / 2, y + (boxH - dh) / 2, dw, dh);
+      y += boxH + 34;
+    }
+
+    ctx.fillStyle = '#3b1e0d';
+    ctx.font = '700 22px Nunito, sans-serif';
+    for (const lines of paraLines) {
+      for (const line of lines) {
+        ctx.fillText(line, pad, y);
+        y += 34;
+      }
+      y += 18;
+    }
+
+    ctx.fillStyle = '#9e2a2b';
+    ctx.font = '800 24px Nunito, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(letter.assinatura || 'Com todo amor, Ventinho', W - pad, H - 56);
+
+    const a = document.createElement('a');
+    a.href = c.toDataURL('image/png');
+    a.download = 'Carta_Nosso_2026.png';
+    a.click();
+  };
+
+  if (letter.foto) {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => finishDraw(img);
+    img.onerror = () => finishDraw(null);
+    img.src = letter.foto;
+  } else {
+    finishDraw(null);
+  }
+}
+
+document.getElementById('letter-save')?.addEventListener('click', () => {
+  downloadLetterCard(CONFIG.cartaFinal);
+});
 
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {

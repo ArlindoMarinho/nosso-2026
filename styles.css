@@ -1250,3 +1250,39 @@ body {
 .lightbox-prev { left: 16px; }
 .lightbox-next { right: 16px; }
 
+/* ==========================================================================
+   MINI AVISO MUSICAL DISCRETO (♪ LA PERLA)
+   ========================================================================== */
+.music-toast {
+  position: fixed;
+  top: 72px;
+  right: 14px;
+  z-index: 24;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  background: rgba(252, 228, 176, 0.96);
+  border: 3px solid var(--wood-dark);
+  box-shadow: 0 4px 0 rgba(56, 26, 10, 0.35), inset 0 0 0 2px var(--wood-light);
+  color: var(--wood-dark);
+  font-size: 12px;
+  font-weight: 800;
+  pointer-events: none;
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.music-toast.hidden {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.music-toast .music-note {
+  font-family: var(--pixel-font);
+  font-size: 11px;
+  color: #c95232;
+}
+
+
