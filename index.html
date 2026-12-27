@@ -3,55 +3,89 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Nosso 2026 · Brilhinho & Ventinho (16-Bit)</title>
+  <title>Nosso 2026 · Brilhinho &amp; Ventinho</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%238f461a'/><path d='M3 5h3v1h1v1h2V6h1V5h3v3h-1v2h-2v2H9v1H7v-1H6v-2H4V8H3z' fill='%23ffcf56'/></svg>" />
-  <meta name="description" content="Retrospectiva interativa em pixel art 16-bit estilo Stardew Valley de 2026 para Brilhinho e Ventinho, com a mini capivara e o macaquinho." />
+  <meta name="description" content="Retrospectiva interativa estilo Stardew Valley de 2026 para Brilhinho e Ventinho, com a mini capivara e o macaquinho." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <canvas id="game-canvas" aria-label="Mapa interativo 16-bit Nosso 2026"></canvas>
+  <canvas id="game-canvas" aria-label="Mapa interativo Nosso 2026"></canvas>
+
+  <!-- TELA DE LOGIN ESTILO STARDEW VALLEY -->
+  <section id="login-screen" class="overlay" aria-label="Tela de login">
+    <div id="login-card" class="stardew-panel login-card">
+      <div class="wood-banner">
+        <div class="title-kicker">ACESSO PRIVADO</div>
+        <h1 class="title-heading">Nosso 2026</h1>
+      </div>
+      <p class="login-subtitle">Digite o usuário e a senha para entrar na nossa retrospectiva 💛</p>
+
+      <div class="login-avatars" aria-hidden="true">
+        <img src="assets/portrait_brilhinho.png" alt="" />
+        <img src="assets/portrait_ventinho.png" alt="" />
+      </div>
+
+      <form id="login-form" class="login-form" autocomplete="off" novalidate>
+        <label class="login-field">
+          <span class="login-label">USUÁRIO</span>
+          <input id="login-user" class="login-input" type="text" placeholder="Digite o usuário" autocomplete="username" required />
+        </label>
+
+        <label class="login-field">
+          <span class="login-label">SENHA</span>
+          <div class="login-input-wrap">
+            <input id="login-pass" class="login-input" type="password" placeholder="Digite a senha" autocomplete="current-password" required />
+            <button id="login-toggle-pass" class="login-toggle-pass" type="button" aria-label="Mostrar ou ocultar senha">👁️</button>
+          </div>
+        </label>
+
+        <div id="login-error" class="login-error hidden" role="alert">
+          Usuário ou senha incorretos. Tente novamente!
+        </div>
+
+        <button id="btn-login" class="pixel-btn green login-submit" type="submit">
+          🔓 ENTRAR
+        </button>
+      </form>
+    </div>
+  </section>
 
   <!-- TELA INICIAL ESTILO STARDEW VALLEY -->
-  <section id="title-screen" class="overlay" aria-label="Tela inicial">
+  <section id="title-screen" class="overlay hidden" aria-label="Tela inicial">
     <div class="stardew-panel title-card">
       <div class="wood-banner">
-        <div class="title-kicker">RETROSPECTIVA 16-BIT</div>
+        <div class="title-kicker">RETROSPECTIVA</div>
         <h1 id="title-heading" class="title-heading">Nosso 2026</h1>
       </div>
       <p id="title-subtitle" class="title-subtitle">
-        Uma aventura 16-bit pelas nossas memórias ao longo das 4 estações
+        Uma pequena aventura pelas nossas memórias ao pôr do sol
       </p>
 
       <div class="title-showcase">
-        <figure class="cover-polaroid">
-          <img id="cover-photo" src="fotos/capa.jpg" alt="Brilhinho e Ventinho" />
-          <figcaption id="cover-caption">Brilhinho &amp; Ventinho · 2026</figcaption>
-        </figure>
-
-        <div class="portraits-grid" aria-label="Retratos 16-bit dos personagens">
+        <div class="portraits-grid" aria-label="Ícones dos personagens">
           <div class="portrait-card">
-            <img id="p-brilhinho" src="assets/portrait_brilhinho.png" alt="Retrato 16-bit da Brilhinho" />
+            <img id="p-brilhinho" src="assets/portrait_brilhinho.png" alt="Ícone da Brilhinho" />
             <span>Brilhinho</span>
           </div>
           <div class="portrait-card">
-            <img id="p-ventinho" src="assets/portrait_ventinho.png" alt="Retrato 16-bit do Ventinho" />
+            <img id="p-ventinho" src="assets/portrait_ventinho.png" alt="Ícone do Ventinho" />
             <span>Ventinho</span>
           </div>
           <div class="portrait-card">
-            <img id="p-capivara" src="assets/portrait_capivara.png" alt="Retrato 16-bit da Mini Capivara" />
+            <img id="p-capivara" src="assets/portrait_capivara.png" alt="Ícone da Mini Capivara" />
             <span>Capivara</span>
           </div>
           <div class="portrait-card">
-            <img id="p-macaquinho" src="assets/portrait_macaquinho.png" alt="Retrato 16-bit do Macaquinho" />
+            <img id="p-macaquinho" src="assets/portrait_macaquinho.png" alt="Ícone do Macaquinho" />
             <span>Macaquinho</span>
           </div>
         </div>
       </div>
 
-      <div id="cast-strip" class="cast-strip" aria-label="Sprites 16-bit no mapa"></div>
+      <div id="cast-strip" class="cast-strip" aria-label="Personagens no mapa"></div>
 
       <div class="title-actions">
         <button id="btn-start" class="pixel-btn green" type="button">

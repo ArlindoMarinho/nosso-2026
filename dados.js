@@ -12,6 +12,11 @@ export const CONFIG = {
   titulo: 'Nosso 2026',
   subtitulo: 'Uma pequena aventura pelas nossas memórias ao pôr do sol',
   ano: '2026',
+  // Credenciais pré-determinadas da tela de login (edite aqui quando quiser)
+  login: {
+    usuario: 'brilhinho',
+    senha: '2026',
+  },
   casal: {
     ela: {
       nome: 'Brilhinho',

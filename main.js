@@ -14,6 +14,13 @@ const PORTRAITS = {
 };
 
 const canvas = document.getElementById('game-canvas');
+const loginScreen = document.getElementById('login-screen');
+const loginCard = document.getElementById('login-card');
+const loginForm = document.getElementById('login-form');
+const loginUser = document.getElementById('login-user');
+const loginPass = document.getElementById('login-pass');
+const loginTogglePass = document.getElementById('login-toggle-pass');
+const loginError = document.getElementById('login-error');
 const titleScreen = document.getElementById('title-screen');
 const hud = document.getElementById('hud');
 
@@ -39,9 +46,41 @@ const letterModal = document.getElementById('letter-modal');
 // Preenche textos configuráveis da tela inicial
 document.getElementById('title-heading').textContent = CONFIG.titulo;
 document.getElementById('title-subtitle').textContent = CONFIG.subtitulo;
-document.getElementById('cover-photo').src = CONFIG.fotoCapa;
-document.getElementById('cover-caption').textContent =
-  `${CONFIG.casal.ela.nome} & ${CONFIG.casal.ele.nome} · ${CONFIG.ano}`;
+
+// Lógica da tela de login
+if (loginTogglePass && loginPass) {
+  loginTogglePass.addEventListener('click', () => {
+    const showing = loginPass.type === 'text';
+    loginPass.type = showing ? 'password' : 'text';
+    loginTogglePass.textContent = showing ? '👁️' : '🙈';
+  });
+}
+
+if (loginForm) {
+  loginForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const expectedUser = (CONFIG.login?.usuario || '').trim().toLowerCase();
+    const expectedPass = (CONFIG.login?.senha || '').trim();
+    const typedUser = (loginUser?.value || '').trim().toLowerCase();
+    const typedPass = (loginPass?.value || '').trim();
+
+    if (typedUser === expectedUser && typedPass === expectedPass) {
+      loginError?.classList.add('hidden');
+      sound.playMemoryOpen();
+      loginScreen?.classList.add('hidden');
+      titleScreen?.classList.remove('hidden');
+    } else {
+      sound.playSwitch();
+      loginError?.classList.remove('hidden');
+      if (loginCard) {
+        loginCard.classList.remove('login-shake');
+        void loginCard.offsetWidth;
+        loginCard.classList.add('login-shake');
+      }
+      loginPass?.select();
+    }
+  });
+}
 
 let currentGame = null;
 let dialogueTimer = null;
