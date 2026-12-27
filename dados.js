@@ -20,12 +20,12 @@ export const CONFIG = {
   casal: {
     ela: {
       nome: 'Brilhinho',
-      pet: 'Mini Capivara',
+      pet: 'Clapivara',
       cor: '#f29e8e',
     },
     ele: {
       nome: 'Ventinho',
-      pet: 'Macaquinho',
+      pet: 'Brisinha',
       cor: '#8ecae6',
     },
   },
@@ -35,7 +35,7 @@ export const CONFIG = {
   // Falas aleatórias quando você clica ou interage com os pets!
   falasPets: {
     capivara: [
-      'Capivara zen aprovou esse momento 🍒',
+      'Clapivara zen aprovou esse momento 🍒',
       'Squeak! A Brilhinho brilha mais que o pôr do sol ✨',
       '*equilibrando a cerejinha na cabeça 🍒*',
       'Vamos devagarinho curtir essa lembrança 💛',
@@ -56,7 +56,7 @@ export const CONFIG = {
     paragrafos: [
       'Você percorreu todas as 34 memórias do nosso 2026 — cada vitória, cada despedida, cada surpresa, cada cinema e cada abraço que fez esse ano ser tão especial.',
       'Obrigado por ser minha parceira de vida, de sonhos e agora de jornada rumo à medicina. Mesmo com a distância, você fez cada momento valer a pena.',
-      'Que 2027 venha com ainda mais aventuras para nós dois (e para a nossa mini capivara com cerejinha e o nosso macaquinho).',
+      'Que 2027 venha com ainda mais aventuras para nós dois (e para a Clapivara com cerejinha e o Brisinha).',
     ],
     assinatura: 'Com todo amor, Ventinho 🌬️✨',
   },

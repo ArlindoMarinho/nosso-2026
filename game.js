@@ -660,7 +660,7 @@ export class Nosso2026Game {
     this.callbacks.onDialogue?.({
       speakerKey: 'brilhinho',
       speakerName: CONFIG.casal.ela.nome,
-      text: 'Bem-vindo ao Nosso 2026! Vamos passear juntos com a mini capivara e o macaquinho pelas nossas memórias!',
+      text: 'Bem-vindo ao Nosso 2026! Vamos passear juntos com a Clapivara e o Brisinha pelas nossas memórias!',
     });
     this.callbacks.onProgressChange?.(this.getProgress());
   }
@@ -694,8 +694,8 @@ export class Nosso2026Game {
       speakerName: lead.name,
       text:
         this.leadKey === 'brilhinho'
-          ? 'Agora eu guio o passeio! Vem comigo, Ventinho e capivarinha! ✨'
-          : 'Deixa que eu guio agora! Vem comigo, Brilhinho e macaquinho! 🌬️',
+          ? 'Agora eu guio o passeio! Vem comigo, Ventinho e Clapivara! ✨'
+          : 'Deixa que eu guio agora! Vem comigo, Brilhinho e Brisinha! 🌬️',
     });
     this.callbacks.onProgressChange?.(this.getProgress());
   }
