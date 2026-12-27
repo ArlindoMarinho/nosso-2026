@@ -1,7 +1,7 @@
 # Nosso 2026 — Brilhinho & Ventinho 🌅💛
 
 Um minigame interativo em **pixel art pôr do sol** feito como retrospectiva do nosso ano de 2026, com:
-- **Brilhinho** seguida pela sua **Mini Capivara** 🍊
+- **Brilhinho** seguida pela sua **Mini Capivara** 🍒
 - **Ventinho** seguido pelo seu **Macaquinho** 🐒
 - Um mapa 2D explorável dividido em 4 regiões (**Costa Dourada**, **Vila do Outono + Cine Pipoca**, **Bosque das Luzes** e **Mirante de 2026**)
 - 12 marcos de memórias (Janeiro a Dezembro) + Carta Final desbloqueável no Mirante

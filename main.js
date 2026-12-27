@@ -210,6 +210,7 @@ function renderTitleCast(sprites) {
 }
 
 currentGame = new Nosso2026Game(canvas, {
+  onSpritesReady: (sprites) => renderTitleCast(sprites),
   onProgressChange: (p) => updateHud(p),
   onRegionChange: (reg) => {
     hudRegion.textContent = reg;

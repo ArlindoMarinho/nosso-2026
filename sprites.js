@@ -1508,8 +1508,125 @@ function buildCrate() {
   return c;
 }
 
-export function createSpriteBank() {
-  return {
+const CHAR_SPRITE_URLS = {
+  brilhinhoDown: 'assets/sprite_brilhinho_down.png',
+  brilhinhoUp: 'assets/sprite_brilhinho_up.png',
+  brilhinhoRight: 'assets/sprite_brilhinho_right.png',
+  ventinhoDown: 'assets/sprite_ventinho_down.png',
+  ventinhoUp: 'assets/sprite_ventinho_up.png',
+  ventinhoRight: 'assets/sprite_ventinho_right.png',
+  capivaraRight: 'assets/sprite_capivara_right.png',
+  macaquinhoLeft: 'assets/sprite_macaquinho_left.png',
+};
+
+function makeSpriteCanvas(img, flipX = false, bobY = 0, legSplit = 0) {
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  const c = createCanvas(w, h);
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  // Base image (possibly mirrored)
+  const tmp = createCanvas(w, h);
+  const tctx = tmp.getContext('2d');
+  tctx.imageSmoothingEnabled = false;
+  tctx.save();
+  if (flipX) {
+    tctx.translate(w, 0);
+    tctx.scale(-1, 1);
+  }
+  tctx.drawImage(img, 0, 0, w, h);
+  tctx.restore();
+
+  if (legSplit === 0) {
+    ctx.drawImage(tmp, 0, bobY);
+    return c;
+  }
+
+  // Separa suavemente tronco/cabeça (intactos!) e os pezinhos para passo alternado nítido
+  const splitY = Math.round(h * 0.8);
+  const midX = Math.round(w / 2);
+  // Cabeça e corpo intactos com leve balanço vertical
+  ctx.drawImage(tmp, 0, 0, w, splitY, 0, bobY, w, splitY);
+  // Pé esquerdo e pé direito alternando 2px para cima/baixo
+  const leftShift = legSplit > 0 ? -2 : 0;
+  const rightShift = legSplit < 0 ? -2 : 0;
+  ctx.drawImage(tmp, 0, splitY, midX, h - splitY, 0, splitY + leftShift, midX, h - splitY);
+  ctx.drawImage(tmp, midX, splitY, w - midX, h - splitY, midX, splitY + rightShift, w - midX, h - splitY);
+  return c;
+}
+
+function buildHighResFrames(img, flipX = false, isPet = false) {
+  if (isPet) {
+    return [
+      makeSpriteCanvas(img, flipX, 0, 0),
+      makeSpriteCanvas(img, flipX, -3, 0),
+      makeSpriteCanvas(img, flipX, -1, 0),
+    ];
+  }
+  return [
+    makeSpriteCanvas(img, flipX, 0, 0),
+    makeSpriteCanvas(img, flipX, -2, 1),
+    makeSpriteCanvas(img, flipX, -2, -1),
+  ];
+}
+
+export function loadHighResCharacterSprites(bank, onReady) {
+  const entries = Object.entries(CHAR_SPRITE_URLS);
+  const loaded = {};
+  let remaining = entries.length;
+
+  const finish = () => {
+    if (loaded.brilhinhoDown && loaded.brilhinhoUp && loaded.brilhinhoRight) {
+      bank.brilhinho = {
+        down: buildHighResFrames(loaded.brilhinhoDown, false, false),
+        up: buildHighResFrames(loaded.brilhinhoUp, false, false),
+        right: buildHighResFrames(loaded.brilhinhoRight, false, false),
+        left: buildHighResFrames(loaded.brilhinhoRight, true, false),
+      };
+    }
+    if (loaded.ventinhoDown && loaded.ventinhoUp && loaded.ventinhoRight) {
+      bank.ventinho = {
+        down: buildHighResFrames(loaded.ventinhoDown, false, false),
+        up: buildHighResFrames(loaded.ventinhoUp, false, false),
+        right: buildHighResFrames(loaded.ventinhoRight, false, false),
+        left: buildHighResFrames(loaded.ventinhoRight, true, false),
+      };
+    }
+    if (loaded.capivaraRight) {
+      bank.capivara = {
+        right: buildHighResFrames(loaded.capivaraRight, false, true),
+        left: buildHighResFrames(loaded.capivaraRight, true, true),
+      };
+    }
+    if (loaded.macaquinhoLeft) {
+      bank.macaquinho = {
+        left: buildHighResFrames(loaded.macaquinhoLeft, false, true),
+        right: buildHighResFrames(loaded.macaquinhoLeft, true, true),
+      };
+    }
+    bank.highResReady = true;
+    onReady?.(bank);
+  };
+
+  for (const [key, url] of entries) {
+    const img = new Image();
+    img.onload = () => {
+      loaded[key] = img;
+      remaining--;
+      if (remaining === 0) finish();
+    };
+    img.onerror = () => {
+      remaining--;
+      if (remaining === 0) finish();
+    };
+    img.src = url;
+  }
+}
+
+export function createSpriteBank(onHighResReady) {
+  const bank = {
+    highResReady: false,
     brilhinho: buildHumanSet(
       {
         down: [BRILHINHO_DOWN_0, BRILHINHO_DOWN_1, BRILHINHO_DOWN_2],
@@ -1544,4 +1661,6 @@ export function createSpriteBank() {
       crate: buildCrate(),
     },
   };
+  loadHighResCharacterSprites(bank, onHighResReady);
+  return bank;
 }

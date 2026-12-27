@@ -42,7 +42,9 @@ export class Nosso2026Game {
     this.ctx = canvas.getContext('2d');
     this.callbacks = callbacks;
 
-    this.sprites = createSpriteBank();
+    this.sprites = createSpriteBank((bank) => {
+      this.callbacks.onSpritesReady?.(bank);
+    });
     this.map = this.buildMap();
     this.colliders = [];
     this.trees = [];
@@ -63,7 +65,7 @@ export class Nosso2026Game {
     this.finalOpened = false;
 
     this.leadKey = 'brilhinho';
-    const startX = 6.5 * TILE;
+    const startX = 6.8 * TILE;
     const startY = 36.0 * TILE;
 
     this.entities = {
@@ -80,7 +82,7 @@ export class Nosso2026Game {
       ventinho: {
         key: 'ventinho',
         name: CONFIG.casal.ele.nome,
-        x: startX - 50,
+        x: startX - 58,
         y: startY + 6,
         dir: 'right',
         moving: false,
@@ -91,8 +93,8 @@ export class Nosso2026Game {
         key: 'capivara',
         name: CONFIG.casal.ela.pet,
         owner: 'brilhinho',
-        x: startX - 24,
-        y: startY - 22,
+        x: startX - 28,
+        y: startY - 24,
         dir: 'right',
         moving: false,
         animTime: 0,
@@ -102,7 +104,7 @@ export class Nosso2026Game {
         key: 'macaquinho',
         name: CONFIG.casal.ele.pet,
         owner: 'ventinho',
-        x: startX - 82,
+        x: startX - 96,
         y: startY + 12,
         dir: 'right',
         moving: false,
@@ -744,9 +746,9 @@ export class Nosso2026Game {
       lead.animTime = 0;
     }
 
-    this.followTarget(partner, lead, 52, 155, dt);
-    this.followPet(this.entities.capivara, this.entities.brilhinho, 35, 145, dt, -16);
-    this.followPet(this.entities.macaquinho, this.entities.ventinho, 35, 158, dt, 16);
+    this.followTarget(partner, lead, 60, 155, dt);
+    this.followPet(this.entities.capivara, this.entities.brilhinho, 42, 148, dt, -18);
+    this.followPet(this.entities.macaquinho, this.entities.ventinho, 42, 160, dt, 18);
 
     this.updateNearbyTarget();
     this.updateCamera(dt);
@@ -1198,22 +1200,36 @@ export class Nosso2026Game {
     }
 
     // Sombra suave Stardew no chão
-    ctx.fillStyle = 'rgba(38, 22, 12, 0.3)';
-    const sw = isPet ? 26 : 28;
+    ctx.fillStyle = 'rgba(38, 22, 12, 0.30)';
+    const sw = isPet ? 32 : 36;
     ctx.beginPath();
-    ctx.ellipse(Math.round(ent.x), Math.round(ent.y + 1), sw / 2, 5, 0, 0, Math.PI * 2);
+    ctx.ellipse(Math.round(ent.x), Math.round(ent.y + 1), sw / 2, 6, 0, 0, Math.PI * 2);
     ctx.fill();
 
     let bounce = 0;
-    if (isPet && ent.hopOffset > 0) bounce = Math.sin(ent.hopOffset * Math.PI) * 14;
-    else if (ent.key === 'macaquinho' && ent.moving) bounce = Math.abs(Math.sin(ent.animTime * 1.4)) * 4;
+    let sway = 0;
+    if (isPet && ent.hopOffset > 0) {
+      bounce = Math.sin(ent.hopOffset * Math.PI) * 16;
+    } else if (ent.moving) {
+      bounce = Math.abs(Math.sin(ent.animTime * Math.PI * 0.5)) * (ent.key === 'macaquinho' ? 6 : 3);
+      sway = Math.sin(ent.animTime * Math.PI * 0.5) * (isPet ? 0.05 : 0.028);
+    }
 
     const drawX = Math.round(ent.x - sprite.width / 2);
-    const drawY = Math.round(ent.y - sprite.height + 5 - bounce);
-    ctx.drawImage(sprite, drawX, drawY);
+    const drawY = Math.round(ent.y - sprite.height + 4 - bounce);
+
+    if (Math.abs(sway) > 0.001) {
+      ctx.save();
+      ctx.translate(Math.round(ent.x), Math.round(ent.y));
+      ctx.rotate(sway);
+      ctx.drawImage(sprite, Math.round(-sprite.width / 2), Math.round(-sprite.height + 4 - bounce));
+      ctx.restore();
+    } else {
+      ctx.drawImage(sprite, drawX, drawY);
+    }
 
     if (!isPet && ent.key === this.leadKey) {
-      const tagY = drawY - 5;
+      const tagY = drawY - 4;
       ctx.font = 'bold 9px "Press Start 2P", monospace';
       ctx.textAlign = 'center';
       const label = `★ ${ent.name}`;

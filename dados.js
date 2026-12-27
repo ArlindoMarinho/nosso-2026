@@ -33,9 +33,9 @@ export const CONFIG = {
   // Falas aleatórias quando você clica ou interage com os pets!
   falasPets: {
     capivara: [
-      'Capivara zen aprovou esse momento 🍊',
+      'Capivara zen aprovou esse momento 🍒',
       'Squeak! A Brilhinho brilha mais que o pôr do sol ✨',
-      '*equilibrando a tangerina na cabeça*',
+      '*equilibrando a cerejinha na cabeça 🍒*',
       'Vamos devagarinho curtir essa lembrança 💛',
     ],
     macaquinho: [
