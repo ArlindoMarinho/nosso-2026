@@ -260,11 +260,6 @@ function renderAlbum() {
     }
     grid.appendChild(btn);
   });
-
-  const finalBtn = document.getElementById('btn-final-preview');
-  finalBtn.textContent = progress.finalUnlocked
-    ? '💌 ABRIR CARTA DE 2026'
-    : '💌 PRÉVIA DA CARTA FINAL';
 }
 
 function openFinalLetter(letter) {
@@ -416,10 +411,6 @@ document.getElementById('mem-open-album').addEventListener('click', () => {
 });
 
 document.getElementById('album-close').addEventListener('click', closeModals);
-document.getElementById('btn-final-preview').addEventListener('click', () => {
-  albumModal.classList.add('hidden');
-  currentGame.unlockFinalPreview();
-});
 document.getElementById('btn-reset').addEventListener('click', () => {
   currentGame.resetProgress();
   renderAlbum();

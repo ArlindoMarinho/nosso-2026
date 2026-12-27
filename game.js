@@ -737,12 +737,6 @@ export class Nosso2026Game {
     this.openMemory(mem);
   }
 
-  unlockFinalPreview() {
-    this.finalUnlocked = true;
-    this.callbacks.onProgressChange?.(this.getProgress());
-    this.tryOpenFinalLetter();
-  }
-
   triggerInteraction() {
     if (!this.nearbyTarget) {
       this.petAnimals();
