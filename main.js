@@ -711,3 +711,10 @@ document.querySelectorAll('.dpad-btn').forEach((btn) => {
   btn.addEventListener('pointerleave', stop);
   btn.addEventListener('pointercancel', stop);
 });
+
+// Registra o Service Worker para permitir instalar como app (PWA) no Android
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
