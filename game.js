@@ -833,7 +833,7 @@ export class Nosso2026Game {
         this.callbacks.onDialogue?.({
           speakerKey: 'ventinho',
           speakerName: CONFIG.casal.ele.nome,
-          text: `Todas as ${MEMORIAS.length} memórias foram encontradas! Suba até o Mirante de 2026 para ler a nossa carta final! 💌`,
+          text: `Todas as ${MEMORIAS.length} memórias foram encontradas! Suba até o Mirante de 2026 para abrir o baú da nossa Lembrança Final! ✨`,
         });
       }
       this.callbacks.onProgressChange?.(this.getProgress());
@@ -850,7 +850,7 @@ export class Nosso2026Game {
       this.callbacks.onDialogue?.({
         speakerKey: this.leadKey,
         speakerName: this.getLeader().name,
-        text: `Faltam ${falta} memória${falta > 1 ? 's' : ''} no mapa para abrir a nossa carta no Mirante! 💌`,
+        text: `Faltam ${falta} memória${falta > 1 ? 's' : ''} no mapa para abrir o baú da Lembrança Final no Mirante! ✨`,
       });
       return;
     }
@@ -865,7 +865,7 @@ export class Nosso2026Game {
     this.entities.macaquinho.hopOffset = 1;
     this.spawnConfetti(SHRINE_TX * TILE, (SHRINE_TY - 0.5) * TILE, 54);
     this.setPaused(true);
-    this.callbacks.onOpenFinalLetter?.(CONFIG.cartaFinal);
+    this.callbacks.onOpenFinalLetter?.(CONFIG.lembrancaFinal);
   }
 
   // ==========================================================================
@@ -1060,8 +1060,8 @@ export class Nosso2026Game {
       best = {
         type: 'final',
         label: this.finalUnlocked
-          ? 'Abrir Carta de 2026 💌'
-          : `Mirante de 2026 (${this.visited.size}/${MEMORIAS.length})`,
+          ? 'Abrir Lembrança Final ✨'
+          : `Lembrança Final (${this.visited.size}/${MEMORIAS.length})`,
       };
     }
 
@@ -1324,7 +1324,7 @@ export class Nosso2026Game {
     }
 
     drawList.push({
-      y: SHRINE_TY * TILE,
+      y: (SHRINE_TY + 1.2) * TILE,
       draw: () => this.drawFinalShrine(ctx, SHRINE_TX * TILE, SHRINE_TY * TILE),
     });
 
@@ -1532,36 +1532,136 @@ export class Nosso2026Game {
   }
 
   drawFinalShrine(ctx, x, y) {
-    const bob = Math.sin(this.time * 2.8) * 5;
-    const glow = this.finalUnlocked ? 0.42 : 0.18;
+    const unlocked = this.finalUnlocked;
+    const opened = this.finalOpened;
+    const bob = unlocked ? Math.sin(this.time * 2.8) * 3.5 : Math.sin(this.time * 1.6) * 1.2;
+    const glow = unlocked ? 0.45 + Math.sin(this.time * 4) * 0.1 : 0.16;
 
+    // Aura dourada sob o bauzinho
     ctx.fillStyle = `rgba(255, 206, 92, ${glow})`;
     ctx.beginPath();
-    ctx.ellipse(x, y + 6, 30, 14, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y + 6, unlocked ? 32 : 24, unlocked ? 14 : 10, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const cy = Math.round(y - 28 + bob);
-    ctx.fillStyle = '#4a210b';
-    ctx.fillRect(x - 16, cy - 2, 32, 22);
-    ctx.fillStyle = this.finalUnlocked ? '#ffe7a6' : '#d6c3aa';
-    ctx.fillRect(x - 14, cy, 28, 18);
-    ctx.fillStyle = this.finalUnlocked ? '#e69b45' : '#ad9982';
-    ctx.fillRect(x - 12, cy + 2, 24, 3);
-    ctx.fillRect(x - 8, cy + 5, 16, 3);
-    ctx.fillRect(x - 4, cy + 8, 8, 3);
-    ctx.fillStyle = this.finalUnlocked ? '#d93d54' : '#7a665f';
-    ctx.fillRect(x - 3, cy + 8, 6, 5);
+    // Sombra de contato
+    ctx.fillStyle = 'rgba(42, 22, 12, 0.34)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 5, 18, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
 
+    const cx = Math.round(x);
+    const cy = Math.round(y - 24 + bob);
+
+    // Paleta 16-bit do bauzinho (dourado quando desbloqueado, madeira rústica quando trancado)
+    const outline = '#3d1c0a';
+    const woodDark = unlocked ? '#8c4218' : '#6e472d';
+    const woodMid = unlocked ? '#b85c24' : '#8a5d3e';
+    const woodLight = unlocked ? '#d97b38' : '#a37554';
+    const metalDark = unlocked ? '#b87a14' : '#5e564f';
+    const metalMid = unlocked ? '#f2b82e' : '#8a827a';
+    const metalLight = unlocked ? '#fff0a6' : '#bab2aa';
+
+    // Corpo do baú (32×24 com tampa arredondada em pixel-art)
+    // Contorno externo
+    ctx.fillStyle = outline;
+    ctx.fillRect(cx - 17, cy - 2, 34, 24);
+    ctx.fillRect(cx - 15, cy - 5, 30, 4);
+
+    // Base de madeira (parte inferior)
+    ctx.fillStyle = woodDark;
+    ctx.fillRect(cx - 15, cy + 7, 30, 13);
+    ctx.fillStyle = woodMid;
+    ctx.fillRect(cx - 14, cy + 8, 28, 10);
+    // Tábuas horizontais
+    ctx.fillStyle = woodDark;
+    ctx.fillRect(cx - 14, cy + 13, 28, 1);
+
+    // Tampa do baú (fechada ou entreaberta com brilho dourado se já aberto!)
+    if (opened && unlocked) {
+      // Interior brilhando ouro
+      ctx.fillStyle = '#ffe985';
+      ctx.fillRect(cx - 14, cy + 2, 28, 6);
+      ctx.fillStyle = '#fff9d6';
+      ctx.fillRect(cx - 10, cy + 3, 20, 4);
+      // Tampa levantada para trás
+      ctx.fillStyle = outline;
+      ctx.fillRect(cx - 17, cy - 10, 34, 11);
+      ctx.fillStyle = woodMid;
+      ctx.fillRect(cx - 15, cy - 8, 30, 7);
+      ctx.fillStyle = woodLight;
+      ctx.fillRect(cx - 13, cy - 7, 26, 3);
+      // Faixas douradas na tampa aberta
+      ctx.fillStyle = metalMid;
+      ctx.fillRect(cx - 12, cy - 8, 4, 7);
+      ctx.fillRect(cx + 8, cy - 8, 4, 7);
+      ctx.fillStyle = metalLight;
+      ctx.fillRect(cx - 11, cy - 7, 2, 3);
+      ctx.fillRect(cx + 9, cy - 7, 2, 3);
+    } else {
+      // Tampa fechada abaulada
+      ctx.fillStyle = woodMid;
+      ctx.fillRect(cx - 15, cy - 1, 30, 8);
+      ctx.fillStyle = woodLight;
+      ctx.fillRect(cx - 13, cy - 3, 26, 5);
+      // Linha divisória da tampa
+      ctx.fillStyle = outline;
+      ctx.fillRect(cx - 15, cy + 6, 30, 2);
+      // Faixas verticais de metal/ouro na tampa
+      ctx.fillStyle = metalDark;
+      ctx.fillRect(cx - 12, cy - 3, 4, 9);
+      ctx.fillRect(cx + 8, cy - 3, 4, 9);
+      ctx.fillStyle = metalMid;
+      ctx.fillRect(cx - 11, cy - 3, 2, 9);
+      ctx.fillRect(cx + 9, cy - 3, 2, 9);
+      ctx.fillStyle = metalLight;
+      ctx.fillRect(cx - 11, cy - 2, 2, 3);
+      ctx.fillRect(cx + 9, cy - 2, 2, 3);
+    }
+
+    // Faixas verticais de metal/ouro na base
+    ctx.fillStyle = metalDark;
+    ctx.fillRect(cx - 12, cy + 8, 4, 12);
+    ctx.fillRect(cx + 8, cy + 8, 4, 12);
+    ctx.fillStyle = metalMid;
+    ctx.fillRect(cx - 11, cy + 8, 2, 11);
+    ctx.fillRect(cx + 9, cy + 8, 2, 11);
+
+    // Fecho / Cadeado central
+    ctx.fillStyle = outline;
+    ctx.fillRect(cx - 4, cy + 4, 8, 9);
+    ctx.fillStyle = metalMid;
+    ctx.fillRect(cx - 3, cy + 5, 6, 7);
+    ctx.fillStyle = metalLight;
+    ctx.fillRect(cx - 2, cy + 5, 4, 2);
+    // Furinho da fechadura
+    ctx.fillStyle = outline;
+    ctx.fillRect(cx - 1, cy + 8, 2, 3);
+
+    // Brilhinhos mágicos flutuando quando desbloqueado
+    if (unlocked) {
+      for (let i = 0; i < 3; i++) {
+        const ang = this.time * 2.2 + i * 2.1;
+        const sx = Math.round(cx + Math.cos(ang) * 20);
+        const sy = Math.round(cy + 2 + Math.sin(ang * 1.4) * 11 - 4);
+        const pulse = 0.55 + Math.sin(this.time * 6 + i) * 0.45;
+        ctx.fillStyle = `rgba(255, 245, 175, ${pulse})`;
+        ctx.fillRect(sx - 1, sy - 3, 2, 6);
+        ctx.fillRect(sx - 3, sy - 1, 6, 2);
+      }
+    }
+
+    // Plaquinha acima do baú
     ctx.font = 'bold 9px "Press Start 2P", monospace';
     ctx.textAlign = 'center';
-    const txt = this.finalUnlocked ? 'CARTA 2026 💌' : `MIRANTE ${this.visited.size}/${MEMORIAS.length}`;
+    const txt = unlocked ? 'LEMBRANÇA FINAL ✨' : `LEMBRANÇA ${this.visited.size}/${MEMORIAS.length}`;
     const tw = ctx.measureText(txt).width + 14;
+    const labelY = opened && unlocked ? cy - 28 : cy - 24;
     ctx.fillStyle = '#4a210b';
-    ctx.fillRect(Math.round(x - tw / 2 - 2), cy - 22, Math.round(tw + 4), 18);
-    ctx.fillStyle = this.finalUnlocked ? '#c95232' : '#7d441e';
-    ctx.fillRect(Math.round(x - tw / 2), cy - 20, Math.round(tw), 14);
+    ctx.fillRect(Math.round(cx - tw / 2 - 2), labelY, Math.round(tw + 4), 18);
+    ctx.fillStyle = unlocked ? '#c95232' : '#7d441e';
+    ctx.fillRect(Math.round(cx - tw / 2), labelY + 2, Math.round(tw), 14);
     ctx.fillStyle = '#fff5d6';
-    ctx.fillText(txt, x, cy - 9);
+    ctx.fillText(txt, cx, labelY + 13);
   }
 
   /**

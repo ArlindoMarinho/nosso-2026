@@ -41,7 +41,8 @@ const dialogueSpeaker = document.getElementById('dialogue-speaker');
 
 const memoryModal = document.getElementById('memory-modal');
 const albumModal = document.getElementById('album-modal');
-const letterModal = document.getElementById('letter-modal');
+const finalVideoModal = document.getElementById('final-video-modal');
+const finalVideoScreen = document.getElementById('final-video-screen');
 
 // Preenche textos configuráveis da tela inicial
 document.getElementById('title-heading').textContent = CONFIG.titulo;
@@ -300,12 +301,30 @@ function openMemoryModal(mem) {
   memoryModal.classList.remove('hidden');
 }
 
+function stopFinalVideo() {
+  if (!finalVideoScreen) return;
+  const videoEl = finalVideoScreen.querySelector('video');
+  if (videoEl) {
+    try {
+      videoEl.pause();
+      videoEl.currentTime = 0;
+    } catch {
+      // ignora
+    }
+  }
+  finalVideoScreen.innerHTML = '';
+  sound.setMusicPaused(false);
+}
+
 function closeModals() {
   closeLightbox();
   activeGallery = null;
   memoryModal.classList.add('hidden');
   albumModal.classList.add('hidden');
-  letterModal.classList.add('hidden');
+  if (finalVideoModal && !finalVideoModal.classList.contains('hidden')) {
+    finalVideoModal.classList.add('hidden');
+    stopFinalVideo();
+  }
   currentGame?.setPaused(false);
 }
 
@@ -357,32 +376,70 @@ function renderAlbum() {
   });
 }
 
-function openFinalLetter(letter) {
+function buildEmbedUrl(rawUrl) {
+  const url = (rawUrl || '').trim();
+  if (!url) return null;
+
+  // YouTube (watch, youtu.be, shorts, embed)
+  const ytMatch = url.match(
+    /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/
+  );
+  if (ytMatch) {
+    return `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0`;
+  }
+
+  // Google Drive (file/d/ID/view ou open?id=ID)
+  const driveMatch =
+    url.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/) ||
+    url.match(/drive\.google\.com\/open\?id=([A-Za-z0-9_-]+)/);
+  if (driveMatch) {
+    return `https://drive.google.com/file/d/${driveMatch[1]}/preview`;
+  }
+
+  return null;
+}
+
+function openFinalVideo(reward) {
   dialogueBox.classList.add('hidden');
-  document.getElementById('letter-title').textContent = letter.titulo;
-  document.getElementById('letter-date').textContent = letter.data;
+  if (!finalVideoModal || !finalVideoScreen) return;
+  finalVideoScreen.innerHTML = '';
 
-  const photoWrap = document.getElementById('letter-photo-wrap');
-  photoWrap.innerHTML = '';
-  if (letter.foto) {
-    const img = document.createElement('img');
-    img.src = letter.foto;
-    img.alt = letter.titulo;
-    photoWrap.appendChild(img);
-    photoWrap.style.display = 'block';
+  const videoSrc = (reward?.video || '').trim();
+  const embedUrl = buildEmbedUrl(videoSrc);
+
+  if (embedUrl) {
+    sound.setMusicPaused(true);
+    const iframe = document.createElement('iframe');
+    iframe.src = embedUrl;
+    iframe.title = reward?.titulo || 'Lembrança Final';
+    iframe.allow = 'autoplay; fullscreen; picture-in-picture';
+    iframe.allowFullscreen = true;
+    finalVideoScreen.appendChild(iframe);
+  } else if (videoSrc) {
+    sound.setMusicPaused(true);
+    const video = document.createElement('video');
+    video.src = videoSrc;
+    if (reward?.poster) video.poster = reward.poster;
+    video.controls = true;
+    video.playsInline = true;
+    video.autoplay = true;
+    video.setAttribute('controlsList', 'nodownload');
+    finalVideoScreen.appendChild(video);
+    video.play().catch(() => {});
   } else {
-    photoWrap.style.display = 'none';
+    const ph = document.createElement('div');
+    ph.className = 'final-video-placeholder';
+    ph.innerHTML = `
+      <div class="video-ph-icon">🎬</div>
+      <div class="video-ph-title">LEMBRANÇA FINAL</div>
+      <div class="video-ph-sub">
+        O baú está pronto para o seu vídeo! Coloque o arquivo em <code>fotos/lembranca_final.mp4</code> (ou um link do YouTube / Google Drive) no campo <code>lembrancaFinal.video</code> em <strong>dados.js</strong>.
+      </div>
+    `;
+    finalVideoScreen.appendChild(ph);
   }
 
-  const body = document.getElementById('letter-body');
-  body.innerHTML = '';
-  for (const p of letter.paragrafos) {
-    const el = document.createElement('p');
-    el.textContent = p;
-    body.appendChild(el);
-  }
-  document.getElementById('letter-signature').textContent = letter.assinatura;
-  letterModal.classList.remove('hidden');
+  finalVideoModal.classList.remove('hidden');
 }
 
 function updateHud(progress) {
@@ -457,7 +514,7 @@ currentGame = new Nosso2026Game(canvas, {
     actionPrompt.classList.remove('hidden');
   },
   onOpenMemory: (mem) => openMemoryModal(mem),
-  onOpenFinalLetter: (letter) => openFinalLetter(letter),
+  onOpenFinalLetter: (reward) => openFinalVideo(reward),
   onToggleAlbum: () => {
     if (!albumModal.classList.contains('hidden')) {
       closeModals();
@@ -562,125 +619,9 @@ document.getElementById('btn-reset').addEventListener('click', () => {
   renderAlbum();
 });
 
-document.getElementById('letter-close').addEventListener('click', closeModals);
-document.getElementById('letter-back').addEventListener('click', closeModals);
-document.getElementById('letter-album')?.addEventListener('click', () => {
-  letterModal.classList.add('hidden');
-  renderAlbum();
-  albumModal.classList.remove('hidden');
-});
-
-function downloadLetterCard(letter) {
-  const W = 900;
-  const pad = 54;
-  const textW = W - pad * 2;
-  const tmp = document.createElement('canvas');
-  const tctx = tmp.getContext('2d');
-  tctx.font = '700 22px Nunito, sans-serif';
-
-  const wrapLines = (text) => {
-    const words = text.split(' ');
-    const lines = [];
-    let cur = '';
-    for (const w of words) {
-      const test = cur ? `${cur} ${w}` : w;
-      if (tctx.measureText(test).width > textW) {
-        if (cur) lines.push(cur);
-        cur = w;
-      } else {
-        cur = test;
-      }
-    }
-    if (cur) lines.push(cur);
-    return lines;
-  };
-
-  const paraLines = (letter.paragrafos || []).map(wrapLines);
-  const totalLines = paraLines.reduce((acc, l) => acc + l.length, 0);
-  const textHeight = totalLines * 34 + paraLines.length * 18;
-  const photoH = letter.foto ? 340 : 0;
-  const H = 190 + photoH + textHeight + 120;
-
-  const c = document.createElement('canvas');
-  c.width = W;
-  c.height = H;
-  const ctx = c.getContext('2d');
-
-  // Moldura madeira & pergaminho Stardew Valley
-  ctx.fillStyle = '#4a210b';
-  ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#b86d32';
-  ctx.fillRect(10, 10, W - 20, H - 20);
-  ctx.fillStyle = '#4a210b';
-  ctx.fillRect(20, 20, W - 40, H - 40);
-  ctx.fillStyle = '#fce8be';
-  ctx.fillRect(26, 26, W - 52, H - 52);
-
-  // Cabeçalho
-  ctx.fillStyle = '#7b3f19';
-  ctx.fillRect(pad, 50, 290, 28);
-  ctx.fillStyle = '#fff5d6';
-  ctx.font = 'bold 13px monospace';
-  ctx.fillText('MIRANTE DE 2026 · O ANO DOS SONHOS', pad + 12, 69);
-
-  ctx.fillStyle = '#4a210b';
-  ctx.font = '800 32px Nunito, sans-serif';
-  ctx.fillText(letter.titulo || 'Para a minha Brilhinho', pad, 120);
-  ctx.fillStyle = '#7a4b2a';
-  ctx.font = '700 18px Nunito, sans-serif';
-  ctx.fillText(letter.data || 'Fim de 2026', pad, 150);
-
-  const finishDraw = (img) => {
-    let y = 175;
-    if (img) {
-      const boxW = textW;
-      const boxH = 310;
-      ctx.fillStyle = '#fffdf6';
-      ctx.fillRect(pad, y, boxW, boxH);
-      ctx.strokeStyle = '#4a210b';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(pad, y, boxW, boxH);
-      const ratio = Math.min((boxW - 20) / img.naturalWidth, (boxH - 20) / img.naturalHeight);
-      const dw = img.naturalWidth * ratio;
-      const dh = img.naturalHeight * ratio;
-      ctx.drawImage(img, pad + (boxW - dw) / 2, y + (boxH - dh) / 2, dw, dh);
-      y += boxH + 34;
-    }
-
-    ctx.fillStyle = '#3b1e0d';
-    ctx.font = '700 22px Nunito, sans-serif';
-    for (const lines of paraLines) {
-      for (const line of lines) {
-        ctx.fillText(line, pad, y);
-        y += 34;
-      }
-      y += 18;
-    }
-
-    ctx.fillStyle = '#9e2a2b';
-    ctx.font = '800 24px Nunito, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText(letter.assinatura || 'Com todo amor, Ventinho', W - pad, H - 56);
-
-    const a = document.createElement('a');
-    a.href = c.toDataURL('image/png');
-    a.download = 'Carta_O_Ano_dos_Sonhos.png';
-    a.click();
-  };
-
-  if (letter.foto) {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => finishDraw(img);
-    img.onerror = () => finishDraw(null);
-    img.src = letter.foto;
-  } else {
-    finishDraw(null);
-  }
-}
-
-document.getElementById('letter-save')?.addEventListener('click', () => {
-  downloadLetterCard(CONFIG.cartaFinal);
+document.getElementById('final-video-close')?.addEventListener('click', closeModals);
+finalVideoModal?.addEventListener('click', (e) => {
+  if (e.target === finalVideoModal) closeModals();
 });
 
 window.addEventListener('keydown', (e) => {
@@ -696,7 +637,7 @@ window.addEventListener('keydown', (e) => {
     if (
       !memoryModal.classList.contains('hidden') ||
       !albumModal.classList.contains('hidden') ||
-      !letterModal.classList.contains('hidden')
+      (finalVideoModal && !finalVideoModal.classList.contains('hidden'))
     ) {
       closeModals();
     }

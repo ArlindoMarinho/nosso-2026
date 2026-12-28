@@ -48,17 +48,12 @@ export const CONFIG = {
     ],
   },
 
-  // Carta desbloqueada no Mirante de 2026 quando todas as memórias forem visitadas
-  cartaFinal: {
-    titulo: 'Para a minha Brilhinho 💛',
-    data: 'Fim de 2026',
-    foto: 'fotos/capa.jpg',
-    paragrafos: [
-      'Você percorreu todas as 34 memórias do nosso 2026 — cada vitória, cada despedida, cada surpresa, cada cinema e cada abraço que fez esse ano ser tão especial.',
-      'Obrigado por ser minha parceira de vida, de sonhos e agora de jornada rumo à medicina. Mesmo com a distância, você fez cada momento valer a pena.',
-      'Que 2027 venha com ainda mais aventuras para nós dois (e para a Clapivara com cerejinha e o Brisinha).',
-    ],
-    assinatura: 'Com todo amor, Ventinho 🌬️✨',
+  // Lembrança Final (vídeo) desbloqueada no baú do Mirante de 2026 após as 34 memórias
+  // Aceita caminho local (ex: 'fotos/lembranca_final.mp4') ou link do YouTube / Google Drive
+  lembrancaFinal: {
+    titulo: 'Lembrança Final',
+    video: '',
+    poster: 'fotos/capa.jpg',
   },
 };
 

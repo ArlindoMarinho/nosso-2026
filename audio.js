@@ -122,10 +122,15 @@ class SoundEngine16Bit {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.musicPaused = false;
     this.musicRunning = false;
     this.musicTimer = null;
     this.stepIndex = 0;
     this.score = buildLaPerlaScore();
+  }
+
+  setMusicPaused(paused) {
+    this.musicPaused = Boolean(paused);
   }
 
   ensureContext() {
@@ -231,7 +236,7 @@ class SoundEngine16Bit {
 
     const tick = () => {
       if (!this.musicRunning) return;
-      if (!this.muted && this.ctx && this.ctx.state === 'running') {
+      if (!this.muted && !this.musicPaused && this.ctx && this.ctx.state === 'running') {
         const step = this.score[this.stepIndex % this.score.length];
         const s = step.beatInBar;
 
