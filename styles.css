@@ -483,6 +483,12 @@ body {
   display: none;
 }
 
+#hud.cinematic-mode {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+
 .hud-top {
   display: flex;
   align-items: flex-start;

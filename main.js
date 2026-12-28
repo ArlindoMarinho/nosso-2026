@@ -324,6 +324,7 @@ function closeModals() {
   if (finalVideoModal && !finalVideoModal.classList.contains('hidden')) {
     finalVideoModal.classList.add('hidden');
     stopFinalVideo();
+    currentGame?.endChestCutscene();
   }
   currentGame?.setPaused(false);
 }
@@ -529,6 +530,16 @@ currentGame = new Nosso2026Game(canvas, {
   },
   onOpenMemory: (mem) => openMemoryModal(mem),
   onOpenFinalLetter: (reward) => openFinalVideo(reward),
+  onCutsceneChange: (active) => {
+    if (active) {
+      clearTimeout(dialogueTimer);
+      dialogueBox.classList.add('hidden');
+      actionPrompt.classList.add('hidden');
+      hud.classList.add('cinematic-mode');
+    } else {
+      hud.classList.remove('cinematic-mode');
+    }
+  },
   onToggleAlbum: () => {
     if (!albumModal.classList.contains('hidden')) {
       closeModals();

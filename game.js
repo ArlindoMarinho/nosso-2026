@@ -67,6 +67,9 @@ export class Nosso2026Game {
     this.finalUnlocked = this.visited.size >= MEMORIAS.length;
     this.finalOpened = this.finalUnlocked && this.loadFinalOpened();
     this.chestCutsceneTimer = 0;
+    this.chestCutsceneDuration = 2.9;
+    this.cameraZoom = 1;
+    this.targetZoom = 1;
     this.perryChatterTimer = 15 + Math.random() * 18;
     this.petZonesTriggered = new Set();
 
@@ -911,19 +914,53 @@ export class Nosso2026Game {
     this.saveFinalOpened(true);
     this.callbacks.onProgressChange?.(this.getProgress());
 
-    // Mini cena cinematográfica: baú abre com luz dourada, fogos e pets comemorando antes do vídeo!
+    // Cinemática limpa: limpa balões de fala, oculta pop-ups e aproxima todos do baú
+    this.bubbles = [];
+    this.clickTarget = null;
+    this.callbacks.onCutsceneChange?.(true);
+
+    const chestX = SHRINE_TX * TILE;
+    const chestY = SHRINE_TY * TILE;
+    // Posiciona o casal e os pets formando um semicírculo ao redor do baú olhando para ele
+    this.entities.brilhinho.x = chestX - 24;
+    this.entities.brilhinho.y = chestY + 42;
+    this.entities.brilhinho.dir = 'up';
+    this.entities.brilhinho.moving = false;
+    this.entities.brilhinho.trail = [];
+
+    this.entities.ventinho.x = chestX + 24;
+    this.entities.ventinho.y = chestY + 42;
+    this.entities.ventinho.dir = 'up';
+    this.entities.ventinho.moving = false;
+    this.entities.ventinho.trail = [];
+
+    this.entities.capivara.x = chestX - 58;
+    this.entities.capivara.y = chestY + 48;
+    this.entities.capivara.dir = 'right';
+    this.entities.capivara.hopOffset = 1;
+
+    this.entities.macaquinho.x = chestX + 58;
+    this.entities.macaquinho.y = chestY + 48;
+    this.entities.macaquinho.dir = 'left';
+    this.entities.macaquinho.hopOffset = 1;
+
+    // Celebração em ritmo mais lento e cinematográfico com zoom focado no baú
     this.celebrationTimer = 16;
     this.fireworkTimer = 0;
-    this.spawnFireworkBurst(this.viewW * 0.25, this.viewH * 0.26);
-    this.spawnFireworkBurst(this.viewW * 0.75, this.viewH * 0.22);
-    this.spawnFireworkBurst(this.viewW * 0.5, this.viewH * 0.18);
-    this.entities.capivara.hopOffset = 1;
-    this.entities.macaquinho.hopOffset = 1;
-    this.addBubble(this.entities.capivara, 'Krrrrrr! 🍒✨', 2.6);
-    this.addBubble(this.entities.macaquinho, 'Êêêê!! 🐒💛', 2.6);
-    this.spawnConfetti(SHRINE_TX * TILE, (SHRINE_TY - 0.5) * TILE, 64);
-    this.clickTarget = null;
-    this.chestCutsceneTimer = wasAlreadyOpened ? 0.65 : 1.55;
+    this.spawnFireworkBurst(this.viewW * 0.28, this.viewH * 0.28);
+    this.spawnFireworkBurst(this.viewW * 0.72, this.viewH * 0.25);
+    this.spawnFireworkBurst(this.viewW * 0.5, this.viewH * 0.2);
+    this.spawnConfetti(chestX, chestY - 14, 68);
+
+    this.targetZoom = this.viewW <= 720 ? 1.38 : 1.55;
+    this.chestCutsceneDuration = wasAlreadyOpened ? 1.5 : 2.9;
+    this.chestCutsceneTimer = this.chestCutsceneDuration;
+  }
+
+  endChestCutscene() {
+    this.chestCutsceneTimer = 0;
+    this.targetZoom = 1;
+    this.callbacks.onCutsceneChange?.(false);
   }
 
   // ==========================================================================
@@ -1017,26 +1054,30 @@ export class Nosso2026Game {
   }
 
   update(dt) {
-    this.time += dt;
+    const inCutscene = this.chestCutsceneTimer > 0;
+    const animDt = inCutscene ? dt * 0.46 : dt;
+
+    this.time += animDt;
     const targetLight = this.visited.size / Math.max(1, MEMORIAS.length);
     this.lightingProgress += (targetLight - this.lightingProgress) * Math.min(1, dt * 1.4);
-    this.updateAmbientParticles(dt);
-    this.updateFxParticles(dt);
+    this.updateAmbientParticles(animDt);
+    this.updateFxParticles(animDt);
     this.updateBubbles(dt);
-    this.updateLivingWorld(dt);
+    this.updateLivingWorld(animDt);
 
     if (!this.started || this.paused) {
       this.updateCamera(dt);
       return;
     }
 
-    // Mini cena cinematográfica de abertura do baú antes de exibir o vídeo
-    if (this.chestCutsceneTimer > 0) {
+    // Mini cena cinematográfica de abertura do baú em câmera lenta com zoom antes do vídeo
+    if (inCutscene) {
       this.chestCutsceneTimer -= dt;
-      // Mantém pulinhos animados dos pets durante a comemoração
+      this.bubbles = [];
+      // Pulinhos comemorativos lentos e suaves dos pets durante a cinemática
       for (const pet of [this.entities.capivara, this.entities.macaquinho]) {
-        if (pet.hopOffset > 0) pet.hopOffset = Math.max(0, pet.hopOffset - dt * 2.2);
-        else pet.hopOffset = 0.7;
+        if (pet.hopOffset > 0) pet.hopOffset = Math.max(0, pet.hopOffset - dt * 1.05);
+        else pet.hopOffset = 0.72;
       }
       this.updateCamera(dt);
       if (this.chestCutsceneTimer <= 0) {
@@ -1220,13 +1261,23 @@ export class Nosso2026Game {
   }
 
   updateCamera(dt) {
-    const lead = this.getLeader();
-    const lerp = 1 - Math.exp(-6.5 * dt);
-    this.cam.x += (lead.x - this.cam.x) * lerp;
-    this.cam.y += (lead.y - this.cam.y) * lerp;
+    const zoomLerp = 1 - Math.exp(-3.4 * dt);
+    this.cameraZoom += (this.targetZoom - this.cameraZoom) * zoomLerp;
+    if (Math.abs(this.cameraZoom - this.targetZoom) < 0.002) {
+      this.cameraZoom = this.targetZoom;
+    }
 
-    const halfW = this.viewW / 2;
-    const halfH = this.viewH / 2;
+    const inCutscene = this.chestCutsceneTimer > 0;
+    const lead = this.getLeader();
+    const goalX = inCutscene ? SHRINE_TX * TILE : lead.x;
+    const goalY = inCutscene ? (SHRINE_TY + 0.55) * TILE : lead.y;
+
+    const lerp = 1 - Math.exp(-(inCutscene ? 4.2 : 6.5) * dt);
+    this.cam.x += (goalX - this.cam.x) * lerp;
+    this.cam.y += (goalY - this.cam.y) * lerp;
+
+    const halfW = this.viewW / (2 * this.cameraZoom);
+    const halfH = this.viewH / (2 * this.cameraZoom);
     this.cam.x = Math.max(halfW, Math.min(MAP_W * TILE - halfW, this.cam.x));
     this.cam.y = Math.max(halfH, Math.min(MAP_H * TILE - halfH, this.cam.y));
   }
@@ -1345,9 +1396,10 @@ export class Nosso2026Game {
   }
 
   screenToWorld(sx, sy) {
+    const zoom = this.cameraZoom || 1;
     return {
-      x: sx + (this.cam.x - this.viewW / 2),
-      y: sy + (this.cam.y - this.viewH / 2),
+      x: sx / zoom + (this.cam.x - this.viewW / (2 * zoom)),
+      y: sy / zoom + (this.cam.y - this.viewH / (2 * zoom)),
     };
   }
 
@@ -1355,19 +1407,23 @@ export class Nosso2026Game {
     const ctx = this.ctx;
     ctx.imageSmoothingEnabled = false;
 
-    const camLeft = Math.round(this.cam.x - this.viewW / 2);
-    const camTop = Math.round(this.cam.y - this.viewH / 2);
+    const zoom = this.cameraZoom || 1;
+    const viewWorldW = this.viewW / zoom;
+    const viewWorldH = this.viewH / zoom;
+    const camLeft = Math.round(this.cam.x - viewWorldW / 2);
+    const camTop = Math.round(this.cam.y - viewWorldH / 2);
 
     ctx.fillStyle = '#2d4f38';
     ctx.fillRect(0, 0, this.viewW, this.viewH);
 
     ctx.save();
+    if (zoom !== 1) ctx.scale(zoom, zoom);
     ctx.translate(-camLeft, -camTop);
 
     const startCol = Math.max(0, Math.floor(camLeft / TILE) - 1);
-    const endCol = Math.min(MAP_W - 1, Math.ceil((camLeft + this.viewW) / TILE) + 1);
+    const endCol = Math.min(MAP_W - 1, Math.ceil((camLeft + viewWorldW) / TILE) + 1);
     const startRow = Math.max(0, Math.floor(camTop / TILE) - 1);
-    const endRow = Math.min(MAP_H - 1, Math.ceil((camTop + this.viewH) / TILE) + 1);
+    const endRow = Math.min(MAP_H - 1, Math.ceil((camTop + viewWorldH) / TILE) + 1);
 
     const waterFrame = Math.abs(Math.floor(this.time * 2.5)) % 3;
 
@@ -1597,7 +1653,7 @@ export class Nosso2026Game {
     const drawY = Math.round(ent.y - sprite.height + 4 - bounce);
     ctx.drawImage(sprite, drawX, drawY);
 
-    if (!isPet && ent.key === this.leadKey) {
+    if (!isPet && ent.key === this.leadKey && this.chestCutsceneTimer <= 0) {
       const tagY = drawY - 4;
       ctx.font = 'bold 9px "Press Start 2P", monospace';
       ctx.textAlign = 'center';
@@ -1693,9 +1749,9 @@ export class Nosso2026Game {
 
     // Feixe de luz dourada subindo na cena cinematográfica de abertura do baú!
     if (this.chestCutsceneTimer > 0) {
-      const progress = Math.min(1, 1 - this.chestCutsceneTimer / 1.55);
-      const beamH = 42 + progress * 95;
-      const beamW = 24 + progress * 34;
+      const progress = Math.min(1, 1 - this.chestCutsceneTimer / Math.max(0.5, this.chestCutsceneDuration));
+      const beamH = 42 + progress * 105;
+      const beamW = 24 + progress * 40;
       const grad = ctx.createLinearGradient(x, y - 16, x, y - 16 - beamH);
       grad.addColorStop(0, 'rgba(255, 244, 170, 0.85)');
       grad.addColorStop(0.55, 'rgba(255, 210, 92, 0.45)');
