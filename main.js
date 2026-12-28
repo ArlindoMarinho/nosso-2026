@@ -318,6 +318,7 @@ function stopFinalVideo() {
 
 function closeModals() {
   closeLightbox();
+  stopLetterVideo();
   activeGallery = null;
   memoryModal.classList.add('hidden');
   albumModal.classList.add('hidden');

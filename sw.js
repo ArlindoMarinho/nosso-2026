@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nosso-2026-v1';
+const CACHE_NAME = 'nosso-2026-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -32,6 +32,7 @@ self.addEventListener('activate', (event) => {
 // Network-first: sempre busca a versão mais nova quando online, e usa cache se estiver offline
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  if (event.request.url.endsWith('.mp4') || event.request.headers.has('range')) return;
   event.respondWith(
     fetch(event.request)
       .then((res) => {
