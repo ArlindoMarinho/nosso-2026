@@ -53,6 +53,7 @@ export const CONFIG = {
     titulo: 'Para a minha Brilhinho 💛',
     data: 'Fim de 2026',
     foto: 'fotos/capa.jpg',
+    video: 'assets/mensagem_final.mp4',
     paragrafos: [
       'Você percorreu todas as 34 memórias do nosso 2026 — cada vitória, cada despedida, cada surpresa, cada cinema e cada abraço que fez esse ano ser tão especial.',
       'Obrigado por ser minha parceira de vida, de sonhos e agora de jornada rumo à medicina. Mesmo com a distância, você fez cada momento valer a pena.',

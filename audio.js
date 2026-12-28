@@ -231,7 +231,7 @@ class SoundEngine16Bit {
 
     const tick = () => {
       if (!this.musicRunning) return;
-      if (!this.muted && this.ctx && this.ctx.state === 'running') {
+      if (!this.muted && !this.pausedForVideo && this.ctx && this.ctx.state === 'running') {
         const step = this.score[this.stepIndex % this.score.length];
         const s = step.beatInBar;
 

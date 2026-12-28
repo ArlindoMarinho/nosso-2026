@@ -1029,7 +1029,24 @@ body {
 }
 
 .letter-card {
-  max-width: 560px;
+  max-width: 680px;
+}
+
+.letter-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #140a04;
+  border: 2px solid var(--wood-dark);
+  border-radius: 2px;
+}
+
+.letter-video-caption {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-soft);
+  text-align: center;
 }
 
 .letter-body p {

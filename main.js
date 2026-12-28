@@ -300,8 +300,17 @@ function openMemoryModal(mem) {
   memoryModal.classList.remove('hidden');
 }
 
+function stopLetterVideo() {
+  const vid = document.getElementById('letter-video');
+  if (vid) {
+    vid.pause();
+  }
+  sound.pausedForVideo = false;
+}
+
 function closeModals() {
   closeLightbox();
+  stopLetterVideo();
   activeGallery = null;
   memoryModal.classList.add('hidden');
   albumModal.classList.add('hidden');
@@ -364,7 +373,32 @@ function openFinalLetter(letter) {
 
   const photoWrap = document.getElementById('letter-photo-wrap');
   photoWrap.innerHTML = '';
-  if (letter.foto) {
+  if (letter.video) {
+    const video = document.createElement('video');
+    video.id = 'letter-video';
+    video.className = 'letter-video';
+    video.src = letter.video;
+    if (letter.foto) video.poster = letter.foto;
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+    video.addEventListener('play', () => {
+      sound.pausedForVideo = true;
+    });
+    video.addEventListener('pause', () => {
+      sound.pausedForVideo = false;
+    });
+    video.addEventListener('ended', () => {
+      sound.pausedForVideo = false;
+    });
+    photoWrap.appendChild(video);
+
+    const caption = document.createElement('div');
+    caption.className = 'letter-video-caption';
+    caption.textContent = '🎬 Aperte o play para assistir à mensagem especial do Ventinho (com legendas 💛)';
+    photoWrap.appendChild(caption);
+    photoWrap.style.display = 'block';
+  } else if (letter.foto) {
     const img = document.createElement('img');
     img.src = letter.foto;
     img.alt = letter.titulo;
@@ -565,6 +599,7 @@ document.getElementById('btn-reset').addEventListener('click', () => {
 document.getElementById('letter-close').addEventListener('click', closeModals);
 document.getElementById('letter-back').addEventListener('click', closeModals);
 document.getElementById('letter-album')?.addEventListener('click', () => {
+  stopLetterVideo();
   letterModal.classList.add('hidden');
   renderAlbum();
   albumModal.classList.remove('hidden');
