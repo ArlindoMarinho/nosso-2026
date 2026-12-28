@@ -52,7 +52,7 @@ export const CONFIG = {
   // Aceita caminho local (ex: 'fotos/lembranca_final.mp4') ou link do YouTube / Google Drive
   lembrancaFinal: {
     titulo: 'Lembrança Final',
-    video: '',
+    video: 'assets/mensagem_final.mp4',
     poster: 'fotos/capa.jpg',
   },
 };
