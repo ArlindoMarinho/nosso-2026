@@ -67,7 +67,7 @@ export class Nosso2026Game {
     this.finalUnlocked = this.visited.size >= MEMORIAS.length;
     this.finalOpened = this.finalUnlocked && this.loadFinalOpened();
     this.chestCutsceneTimer = 0;
-    this.chestCutsceneDuration = 2.9;
+    this.chestCutsceneDuration = 5.0;
     this.cameraZoom = 1;
     this.targetZoom = 1;
     this.perryChatterTimer = 15 + Math.random() * 18;
@@ -953,7 +953,7 @@ export class Nosso2026Game {
     this.spawnConfetti(chestX, chestY - 14, 68);
 
     this.targetZoom = this.viewW <= 720 ? 1.38 : 1.55;
-    this.chestCutsceneDuration = wasAlreadyOpened ? 1.5 : 2.9;
+    this.chestCutsceneDuration = 5.0;
     this.chestCutsceneTimer = this.chestCutsceneDuration;
   }
 
