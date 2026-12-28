@@ -376,6 +376,93 @@ class SoundEngine16Bit {
       })
     );
   }
+
+  /**
+   * Som 16-bit de baú de tesouro abrindo: clique do fecho + ranger suave + harpa dourada mágica
+   */
+  playChestOpen() {
+    if (this.muted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    // 1. Clique metálico do cadeado/fecho
+    this.playVoice(520, 0.06, { type: 'square', harmonicGain: 0.15, volume: 0.045, delay: 0, cutoff: 2600, attack: 0.004 });
+    this.playVoice(780, 0.07, { type: 'triangle', harmonicGain: 0.2, volume: 0.05, delay: 0.05, cutoff: 3000, attack: 0.004 });
+
+    // 2. Ranger acolhedor da tampa de madeira
+    this.playVoice(175, 0.18, { type: 'sawtooth', harmonicGain: 0.12, volume: 0.028, delay: 0.09, cutoff: 650, attack: 0.02 });
+    this.playVoice(215, 0.20, { type: 'sawtooth', harmonicGain: 0.1, volume: 0.024, delay: 0.18, cutoff: 750, attack: 0.02 });
+
+    // 3. Arpejo mágico dourado estilo Zelda / Stardew Valley
+    const sparkle = [N.E4, N.Gs4, N.B4, N.Cs5, N.E5, N.Gs5, N.B4 * 2];
+    sparkle.forEach((n, i) => {
+      this.playVoice(n, 0.55 + i * 0.06, {
+        type: 'triangle',
+        harmonicType: 'sine',
+        harmonicMult: 2,
+        harmonicGain: 0.3,
+        volume: 0.058,
+        delay: 0.24 + i * 0.075,
+        cutoff: 3800,
+        vibrato: i >= 4,
+      });
+    });
+  }
+
+  /**
+   * Barulhinho de ornitorrinco rindo/tagarelando estilo Perry o Ornitorrinco ("krrrrrr-krr!")
+   * Síntese rítmica com pulsos curtos filtrados em banda média-baixa via Web Audio API.
+   */
+  playPlatypusChatter() {
+    if (this.muted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const baseTime = ctx.currentTime + 0.015;
+    // Dois rajadões rápidos: um mais longo (9 cliques) + um curtinho final (4 cliques)
+    const bursts = [
+      { start: 0, count: 9, step: 0.046, startFreq: 255, endFreq: 175 },
+      { start: 0.49, count: 4, step: 0.044, startFreq: 240, endFreq: 190 },
+    ];
+
+    for (const b of bursts) {
+      for (let i = 0; i < b.count; i++) {
+        const t = baseTime + b.start + i * b.step;
+        const frac = b.count > 1 ? i / (b.count - 1) : 0;
+        const freq = b.startFreq + (b.endFreq - b.startFreq) * frac + (Math.random() - 0.5) * 14;
+
+        const osc = ctx.createOscillator();
+        const sub = ctx.createOscillator();
+        const bp = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, t);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(90, freq * 0.72), t + 0.032);
+
+        sub.type = 'triangle';
+        sub.frequency.setValueAtTime(freq * 0.5, t);
+
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(760 + (1 - frac) * 260, t);
+        bp.Q.setValueAtTime(3.2, t);
+
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(0.095, t + 0.005);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.036);
+
+        osc.connect(bp);
+        sub.connect(bp);
+        bp.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(t);
+        sub.start(t);
+        osc.stop(t + 0.04);
+        sub.stop(t + 0.04);
+      }
+    }
+  }
 }
 
 export const sound = new SoundEngine16Bit();

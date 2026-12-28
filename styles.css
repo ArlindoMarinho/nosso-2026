@@ -1028,6 +1028,20 @@ body {
   color: var(--berry-dark);
 }
 
+.pixel-btn.gold {
+  background: linear-gradient(180deg, #ffd76b 0%, #e5a324 100%);
+  color: #3d1c0a;
+  box-shadow: 0 4px 0 #4a210b, inset 0 0 0 2px #fff2ba;
+}
+
+.pixel-btn.gold:hover {
+  background: linear-gradient(180deg, #ffe28a 0%, #f0b232 100%);
+}
+
+.pixel-btn.hidden {
+  display: none;
+}
+
 /* Pop-up emoldurado exclusivo do vídeo da Lembrança Final */
 .final-video-frame {
   position: relative;

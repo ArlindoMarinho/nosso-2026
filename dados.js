@@ -12,7 +12,7 @@ export const CONFIG = {
   titulo: 'O Ano dos Sonhos',
   subtitulo: 'Uma pequena aventura pelas nossas memórias ao pôr do sol',
   ano: '2026',
-  // Credenciais pré-determinadas da tela de login (edite aqui quando quiser)
+  // Credenciais definitivas da tela de login
   login: {
     usuario: 'brilhinho',
     senha: '2026',

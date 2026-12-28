@@ -374,6 +374,12 @@ function renderAlbum() {
     }
     grid.appendChild(btn);
   });
+
+  const btnRewatch = document.getElementById('btn-rewatch-final');
+  if (btnRewatch) {
+    const canRewatch = Boolean(progress.finalOpened && progress.count >= progress.total);
+    btnRewatch.classList.toggle('hidden', !canRewatch);
+  }
 }
 
 function buildEmbedUrl(rawUrl) {
@@ -452,6 +458,14 @@ function updateHud(progress) {
     progress.leadKey === 'brilhinho'
       ? `★ ${CONFIG.casal.ela.nome}`
       : `★ ${CONFIG.casal.ele.nome}`;
+
+  const btnStart = document.getElementById('btn-start');
+  if (btnStart) {
+    btnStart.textContent =
+      progress.count > 0
+        ? `▶ CONTINUAR AVENTURA (${progress.count}/${progress.total})`
+        : '▶ COMEÇAR AVENTURA';
+  }
 }
 
 let titleCastTimer = null;
@@ -574,8 +588,9 @@ document.getElementById('btn-start').addEventListener('click', () => {
   hud.classList.remove('hidden');
   sound.startMusic();
   sound.playMemoryOpen();
-  currentGame.setPaused(true);
-  if (introModal) {
+  const hasSavedProgress = currentGame.getProgress().count > 0;
+  if (introModal && !hasSavedProgress) {
+    currentGame.setPaused(true);
     introModal.classList.remove('hidden');
   } else {
     currentGame.startGame();
@@ -614,6 +629,10 @@ document.getElementById('mem-open-album').addEventListener('click', () => {
 });
 
 document.getElementById('album-close').addEventListener('click', closeModals);
+document.getElementById('btn-rewatch-final')?.addEventListener('click', () => {
+  albumModal.classList.add('hidden');
+  openFinalVideo(CONFIG.lembrancaFinal);
+});
 document.getElementById('btn-reset').addEventListener('click', () => {
   currentGame.resetProgress();
   renderAlbum();

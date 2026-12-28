@@ -26,6 +26,7 @@ const T_WOOD = 7;
 const T_STONE = 8;
 
 const STORAGE_KEY = 'nosso2026_progresso_v1';
+const FINAL_OPENED_KEY = 'nosso2026_final_opened_v1';
 
 const GRASS_EDGE_COLORS = {
   [T_SUMMER]: { main: '#6ec035', light: '#8ed94c', dark: '#3c7a1c' },
@@ -64,7 +65,10 @@ export class Nosso2026Game {
 
     this.visited = new Set(this.loadVisited());
     this.finalUnlocked = this.visited.size >= MEMORIAS.length;
-    this.finalOpened = false;
+    this.finalOpened = this.finalUnlocked && this.loadFinalOpened();
+    this.chestCutsceneTimer = 0;
+    this.perryChatterTimer = 15 + Math.random() * 18;
+    this.petZonesTriggered = new Set();
 
     this.leadKey = 'brilhinho';
     const startX = 19.5 * TILE;
@@ -193,6 +197,23 @@ export class Nosso2026Game {
     return idx === this.getNextRequiredIndex();
   }
 
+  loadFinalOpened() {
+    try {
+      return localStorage.getItem(FINAL_OPENED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  saveFinalOpened(val) {
+    try {
+      if (val) localStorage.setItem(FINAL_OPENED_KEY, '1');
+      else localStorage.removeItem(FINAL_OPENED_KEY);
+    } catch {
+      // ignora se storage indisponível
+    }
+  }
+
   saveVisited() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify([...this.visited]));
@@ -205,8 +226,11 @@ export class Nosso2026Game {
     this.visited.clear();
     this.finalUnlocked = false;
     this.finalOpened = false;
+    this.chestCutsceneTimer = 0;
+    this.petZonesTriggered.clear();
     this.guideTrail = this.computeGuideTrail();
     this.saveVisited();
+    this.saveFinalOpened(false);
     this.callbacks.onProgressChange?.(this.getProgress());
   }
 
@@ -216,6 +240,7 @@ export class Nosso2026Game {
       count: this.visited.size,
       total: MEMORIAS.length,
       finalUnlocked: this.finalUnlocked,
+      finalOpened: this.finalOpened,
       leadKey: this.leadKey,
       region: this.getRegionNameAt(this.getLeader().x, this.getLeader().y),
     };
@@ -755,10 +780,18 @@ export class Nosso2026Game {
   interactWithPet(petKey, showDialogue = true) {
     const pet = this.entities[petKey];
     const lines = CONFIG.falasPets[petKey];
-    const text = lines[Math.floor(Math.random() * lines.length)];
+    let text = lines[Math.floor(Math.random() * lines.length)];
     pet.hopOffset = 1;
-    if (petKey === 'capivara') sound.playCapybara();
-    else sound.playMonkey();
+    if (petKey === 'capivara') {
+      if (Math.random() < 0.35) {
+        sound.playPlatypusChatter();
+        text = 'Krrrrrr-krr! 🍒✨';
+      } else {
+        sound.playCapybara();
+      }
+    } else {
+      sound.playMonkey();
+    }
     this.spawnHearts(pet.x, pet.y - 30, 6);
     this.addBubble(pet, text, 3.2);
     if (showDialogue) {
@@ -768,6 +801,15 @@ export class Nosso2026Game {
         text,
       });
     }
+  }
+
+  triggerClapivaraPlatypusLaugh() {
+    const cap = this.entities.capivara;
+    if (!cap) return;
+    sound.playPlatypusChatter();
+    cap.hopOffset = 0.85;
+    this.spawnHearts(cap.x, cap.y - 26, 3);
+    this.addBubble(cap, 'Krrrrrr-krr! 🍒', 2.4);
   }
 
   teleportToMemory(mem) {
@@ -828,8 +870,15 @@ export class Nosso2026Game {
       this.saveVisited();
       this.guideTrail = this.computeGuideTrail();
       this.spawnHearts((mem.tileX + 0.5) * TILE, (mem.tileY + 0.2) * TILE, 10);
+      // Pets comemoram juntinhos cada nova memória descoberta!
+      this.entities.capivara.hopOffset = 0.85;
+      this.entities.macaquinho.hopOffset = 0.85;
+      this.spawnHearts(this.entities.capivara.x, this.entities.capivara.y - 26, 3);
+      this.spawnHearts(this.entities.macaquinho.x, this.entities.macaquinho.y - 26, 3);
       if (this.visited.size >= MEMORIAS.length && !this.finalUnlocked) {
         this.finalUnlocked = true;
+        this.addBubble(this.entities.capivara, 'O baú brilhou!! 🍒✨', 3.6);
+        this.addBubble(this.entities.macaquinho, 'Partiu Mirante!! 🐒🎉', 3.6);
         this.callbacks.onDialogue?.({
           speakerKey: 'ventinho',
           speakerName: CONFIG.casal.ele.nome,
@@ -844,6 +893,7 @@ export class Nosso2026Game {
   }
 
   tryOpenFinalLetter() {
+    if (this.chestCutsceneTimer > 0) return;
     if (!this.finalUnlocked) {
       const falta = MEMORIAS.length - this.visited.size;
       sound.playSwitch();
@@ -854,8 +904,14 @@ export class Nosso2026Game {
       });
       return;
     }
-    sound.playFanfare();
+
+    const wasAlreadyOpened = this.finalOpened;
+    sound.playChestOpen();
     this.finalOpened = true;
+    this.saveFinalOpened(true);
+    this.callbacks.onProgressChange?.(this.getProgress());
+
+    // Mini cena cinematográfica: baú abre com luz dourada, fogos e pets comemorando antes do vídeo!
     this.celebrationTimer = 16;
     this.fireworkTimer = 0;
     this.spawnFireworkBurst(this.viewW * 0.25, this.viewH * 0.26);
@@ -863,9 +919,11 @@ export class Nosso2026Game {
     this.spawnFireworkBurst(this.viewW * 0.5, this.viewH * 0.18);
     this.entities.capivara.hopOffset = 1;
     this.entities.macaquinho.hopOffset = 1;
-    this.spawnConfetti(SHRINE_TX * TILE, (SHRINE_TY - 0.5) * TILE, 54);
-    this.setPaused(true);
-    this.callbacks.onOpenFinalLetter?.(CONFIG.lembrancaFinal);
+    this.addBubble(this.entities.capivara, 'Krrrrrr! 🍒✨', 2.6);
+    this.addBubble(this.entities.macaquinho, 'Êêêê!! 🐒💛', 2.6);
+    this.spawnConfetti(SHRINE_TX * TILE, (SHRINE_TY - 0.5) * TILE, 64);
+    this.clickTarget = null;
+    this.chestCutsceneTimer = wasAlreadyOpened ? 0.65 : 1.55;
   }
 
   // ==========================================================================
@@ -893,6 +951,71 @@ export class Nosso2026Game {
     return 'Vila & Campus · Outono';
   }
 
+  updateThematicPetReactions(lead) {
+    const spots = [
+      {
+        id: 'orla',
+        tx: 26,
+        ty: 48,
+        r: 4.5,
+        pet: 'capivara',
+        text: 'Brisinha da praia na cerejinha! 🍒🌊',
+      },
+      {
+        id: 'ufal',
+        tx: 55,
+        ty: 33,
+        r: 5.5,
+        pet: 'macaquinho',
+        text: 'Orgulho da futura doutora! 🩺🐒',
+      },
+      {
+        id: 'cinema',
+        tx: 47,
+        ty: 21,
+        r: 4.5,
+        pet: 'macaquinho',
+        text: 'Cheirinho de pipoca no cinema! 🍿🐒',
+      },
+      {
+        id: 'vero',
+        tx: 57,
+        ty: 21,
+        r: 4.5,
+        pet: 'capivara',
+        text: 'Jantar romântico aprovado! 🍒🕯️',
+      },
+      {
+        id: 'mirante_unlocked',
+        tx: SHRINE_TX,
+        ty: SHRINE_TY + 2,
+        r: 4.5,
+        pet: 'capivara',
+        text: 'O baú tá esperando vocês! ✨🍒',
+        requireUnlocked: true,
+      },
+    ];
+
+    const ltx = lead.x / TILE;
+    const lty = lead.y / TILE;
+    for (const s of spots) {
+      if (this.petZonesTriggered.has(s.id)) continue;
+      if (s.requireUnlocked && !this.finalUnlocked) continue;
+      if (Math.hypot(ltx - s.tx, lty - s.ty) <= s.r) {
+        this.petZonesTriggered.add(s.id);
+        const pet = this.entities[s.pet];
+        if (pet) {
+          pet.hopOffset = 0.8;
+          this.spawnHearts(pet.x, pet.y - 26, 4);
+          this.addBubble(pet, s.text, 3.4);
+          if (s.pet === 'capivara') sound.playCapybara();
+          else sound.playMonkey();
+        }
+        break;
+      }
+    }
+  }
+
   update(dt) {
     this.time += dt;
     const targetLight = this.visited.size / Math.max(1, MEMORIAS.length);
@@ -907,8 +1030,33 @@ export class Nosso2026Game {
       return;
     }
 
+    // Mini cena cinematográfica de abertura do baú antes de exibir o vídeo
+    if (this.chestCutsceneTimer > 0) {
+      this.chestCutsceneTimer -= dt;
+      // Mantém pulinhos animados dos pets durante a comemoração
+      for (const pet of [this.entities.capivara, this.entities.macaquinho]) {
+        if (pet.hopOffset > 0) pet.hopOffset = Math.max(0, pet.hopOffset - dt * 2.2);
+        else pet.hopOffset = 0.7;
+      }
+      this.updateCamera(dt);
+      if (this.chestCutsceneTimer <= 0) {
+        this.chestCutsceneTimer = 0;
+        this.setPaused(true);
+        this.callbacks.onOpenFinalLetter?.(CONFIG.lembrancaFinal);
+      }
+      return;
+    }
+
+    // Barulhinho esporádico de ornitorrinco (Perry) da Clapivara enquanto passeiam!
+    this.perryChatterTimer -= dt;
+    if (this.perryChatterTimer <= 0) {
+      this.perryChatterTimer = 22 + Math.random() * 22;
+      this.triggerClapivaraPlatypusLaugh();
+    }
+
     const lead = this.getLeader();
     const partner = this.getPartner();
+    this.updateThematicPetReactions(lead);
 
     let dx = this.joyVec.x;
     let dy = this.joyVec.y;
@@ -1542,6 +1690,25 @@ export class Nosso2026Game {
     ctx.beginPath();
     ctx.ellipse(x, y + 6, unlocked ? 32 : 24, unlocked ? 14 : 10, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Feixe de luz dourada subindo na cena cinematográfica de abertura do baú!
+    if (this.chestCutsceneTimer > 0) {
+      const progress = Math.min(1, 1 - this.chestCutsceneTimer / 1.55);
+      const beamH = 42 + progress * 95;
+      const beamW = 24 + progress * 34;
+      const grad = ctx.createLinearGradient(x, y - 16, x, y - 16 - beamH);
+      grad.addColorStop(0, 'rgba(255, 244, 170, 0.85)');
+      grad.addColorStop(0.55, 'rgba(255, 210, 92, 0.45)');
+      grad.addColorStop(1, 'rgba(255, 210, 92, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(x - 12, y - 16);
+      ctx.lineTo(x + 12, y - 16);
+      ctx.lineTo(x + beamW / 2, y - 16 - beamH);
+      ctx.lineTo(x - beamW / 2, y - 16 - beamH);
+      ctx.closePath();
+      ctx.fill();
+    }
 
     // Sombra de contato
     ctx.fillStyle = 'rgba(42, 22, 12, 0.34)';
