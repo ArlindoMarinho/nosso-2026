@@ -1,4 +1,4 @@
-# Nosso 2026 — Brilhinho & Ventinho 🌅💛
+# O Ano dos Sonhos — Brilhinho & Ventinho 🌅💛
 
 Um minigame interativo em **pixel art pôr do sol** feito como retrospectiva do nosso ano de 2026, com:
 - **Brilhinho** seguida pela sua **Mini Capivara** 🍒

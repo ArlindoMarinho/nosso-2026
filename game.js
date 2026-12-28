@@ -707,7 +707,7 @@ export class Nosso2026Game {
     this.callbacks.onDialogue?.({
       speakerKey: 'brilhinho',
       speakerName: CONFIG.casal.ela.nome,
-      text: 'Bem-vindo ao Nosso 2026! Vamos passear juntos com a Clapivara e o Brisinha pelas nossas memórias!',
+      text: 'Bem-vinda a O Ano dos Sonhos! Vamos passear juntos com a Clapivara e o Brisinha pelas nossas memórias!',
     });
     this.callbacks.onProgressChange?.(this.getProgress());
   }

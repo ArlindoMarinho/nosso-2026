@@ -618,10 +618,10 @@ function downloadLetterCard(letter) {
 
   // Cabeçalho
   ctx.fillStyle = '#7b3f19';
-  ctx.fillRect(pad, 50, 250, 28);
+  ctx.fillRect(pad, 50, 290, 28);
   ctx.fillStyle = '#fff5d6';
   ctx.font = 'bold 13px monospace';
-  ctx.fillText('MIRANTE DE 2026 · NOSSO 2026', pad + 12, 69);
+  ctx.fillText('MIRANTE DE 2026 · O ANO DOS SONHOS', pad + 12, 69);
 
   ctx.fillStyle = '#4a210b';
   ctx.font = '800 32px Nunito, sans-serif';
@@ -664,7 +664,7 @@ function downloadLetterCard(letter) {
 
     const a = document.createElement('a');
     a.href = c.toDataURL('image/png');
-    a.download = 'Carta_Nosso_2026.png';
+    a.download = 'Carta_O_Ano_dos_Sonhos.png';
     a.click();
   };
 

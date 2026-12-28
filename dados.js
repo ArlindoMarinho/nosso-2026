@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * dados.js — ARQUIVO FÁCIL DE PERSONALIZAR ("Nosso 2026")
+ * dados.js — ARQUIVO FÁCIL DE PERSONALIZAR ("O Ano dos Sonhos")
  * ============================================================================
  *
  * Contém as 34 memórias (57 fotos) da nossa retrospectiva de 2026 em ordem
@@ -9,7 +9,7 @@
  */
 
 export const CONFIG = {
-  titulo: 'Nosso 2026',
+  titulo: 'O Ano dos Sonhos',
   subtitulo: 'Uma pequena aventura pelas nossas memórias ao pôr do sol',
   ano: '2026',
   // Credenciais pré-determinadas da tela de login (edite aqui quando quiser)
