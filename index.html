@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Nosso 2026 · Brilhinho &amp; Ventinho</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#7b3f19" />
@@ -141,7 +141,10 @@
     <aside id="minimap-box" class="minimap-box" aria-label="Minimapa clicável">
       <div class="minimap-header">
         <span>🗺️ MAPA</span>
-        <button id="minimap-toggle" class="minimap-toggle" type="button" title="Recolher ou expandir minimapa">−</button>
+        <div class="minimap-header-actions">
+          <button id="btn-go-next" class="minimap-next-btn" type="button" title="Ir até o próximo objetivo">✨ Próx.</button>
+          <button id="minimap-toggle" class="minimap-toggle" type="button" title="Recolher ou expandir minimapa">−</button>
+        </div>
       </div>
       <div id="minimap-body" class="minimap-body">
         <canvas id="minimap-canvas" width="152" height="116" title="Clique no mapa para caminhar até lá"></canvas>
@@ -262,6 +265,47 @@
         <button id="letter-save" class="pixel-btn coral" type="button">💾 SALVAR CARTINHA</button>
         <button id="letter-album" class="pixel-btn" type="button">📖 REVER MEMÓRIAS</button>
         <button id="letter-back" class="pixel-btn green" type="button">✨ CONTINUAR PASSEANDO</button>
+      </div>
+    </article>
+  </div>
+
+  <!-- POP-UP DE INTRODUÇÃO / COMO JOGAR (NA FRENTE DO MAPA) -->
+  <div id="intro-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+    <article class="stardew-panel modal-card intro-card">
+      <div class="modal-header">
+        <div>
+          <span class="modal-badge">COMO JOGAR · NOSSO 2026</span>
+          <h2 id="intro-title" class="modal-title">✨ Bem-vinda à nossa aventura!</h2>
+        </div>
+        <button id="intro-close" class="modal-close" type="button" aria-label="Fechar">✕</button>
+      </div>
+
+      <div class="intro-body">
+        <p>
+          Explore o nosso mapa das 4 estações ao lado do <strong>Ventinho</strong>, da <strong>Clapivara</strong> 🍒 e do <strong>Brisinha</strong> 🐒!
+        </p>
+        <p class="intro-goal-box">
+          🎯 <strong>Objetivo:</strong> vá coletando os <strong>34 objetivos em ordem (#01 → #34)</strong> seguindo a <strong>trilha iluminada</strong> e a <strong>seta guia</strong>. Ao completar todos, suba até o <strong>Mirante de 2026</strong> para desbloquear uma <strong>mensagem final especial 💌</strong>!
+        </p>
+
+        <div class="intro-tips">
+          <div class="intro-tip">
+            <span class="intro-tip-ico">🕹️</span>
+            <div><strong>Para andar:</strong> toque ou arraste o dedo no mapa, use o direcional ou as setas/WASD.</div>
+          </div>
+          <div class="intro-tip">
+            <span class="intro-tip-ico">🗺️</span>
+            <div><strong>Para se guiar:</strong> use a trilha brilhante, o <strong>Minimapa</strong> (toque em <em>✨ Próx.</em>) ou o <strong>Álbum</strong>.</div>
+          </div>
+          <div class="intro-tip">
+            <span class="intro-tip-ico">📸</span>
+            <div><strong>Fotos &amp; Pets:</strong> toque nas fotos para ampliar em tela cheia e clique nos pets para fazer carinho!</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="margin-top: 16px;">
+        <button id="intro-start" class="pixel-btn green" type="button">✨ ENTENDI, VAMOS LÁ!</button>
       </div>
     </article>
   </div>

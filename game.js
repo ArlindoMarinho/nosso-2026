@@ -553,7 +553,8 @@ export class Nosso2026Game {
 
   createAmbientParticles() {
     const list = [];
-    for (let i = 0; i < 72; i++) {
+    const total = window.innerWidth <= 720 ? 38 : 72;
+    for (let i = 0; i < total; i++) {
       const x = Math.random() * MAP_W * TILE;
       const y = Math.random() * MAP_H * TILE;
       const isPetal = x > 24 * TILE && y < 18 * TILE;
@@ -653,15 +654,49 @@ export class Nosso2026Game {
         return;
       }
 
+      this._draggingPointerId = e.pointerId;
       this.clickTarget = { x: world.x, y: world.y };
       this.spawnClickRipple(world.x, world.y);
     });
+
+    this.canvas.addEventListener('pointermove', (e) => {
+      if (this._draggingPointerId !== e.pointerId || !this.started || this.paused) return;
+      const rect = this.canvas.getBoundingClientRect();
+      const world = this.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+      this.clickTarget = { x: world.x, y: world.y };
+    });
+
+    const endDrag = (e) => {
+      if (this._draggingPointerId === e.pointerId) {
+        this._draggingPointerId = null;
+      }
+    };
+    this.canvas.addEventListener('pointerup', endDrag);
+    this.canvas.addEventListener('pointercancel', endDrag);
+    this.canvas.addEventListener('pointerleave', endDrag);
   }
 
   setJoystickVector(vx, vy) {
     this.joyVec.x = vx;
     this.joyVec.y = vy;
     if (Math.hypot(vx, vy) > 0.1) this.clickTarget = null;
+  }
+
+  walkToNextObjective() {
+    if (!this.started || this.paused) return;
+    const nextIdx = this.getNextRequiredIndex();
+    if (nextIdx >= MEMORIAS.length) {
+      const gx = SHRINE_TX * TILE;
+      const gy = SHRINE_TY * TILE;
+      this.clickTarget = { x: gx, y: gy + 16, autoInteractFinal: true };
+      this.spawnClickRipple(gx, gy);
+      return;
+    }
+    const mem = MEMORIAS[nextIdx];
+    const mx = (mem.tileX + 0.5) * TILE;
+    const my = (mem.tileY + 0.5) * TILE;
+    this.clickTarget = { x: mx, y: my + 12, autoInteract: mem };
+    this.spawnClickRipple(mx, my);
   }
 
   startGame() {
@@ -1147,7 +1182,8 @@ export class Nosso2026Game {
   // ==========================================================================
 
   handleResize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    const dpr = Math.min(window.devicePixelRatio || 1, isCoarse ? 1.5 : 2);
     const w = window.innerWidth;
     const h = window.innerHeight;
     this.viewW = w;

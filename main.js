@@ -254,6 +254,8 @@ function openMemoryModal(mem) {
       const ti = document.createElement('img');
       ti.src = src;
       ti.alt = `${mem.titulo} ${i + 1}`;
+      ti.loading = 'lazy';
+      ti.decoding = 'async';
       tb.appendChild(ti);
       tb.addEventListener('click', () => goTo(i));
       thumbs.appendChild(tb);
@@ -268,6 +270,18 @@ function openMemoryModal(mem) {
       counter.textContent = `${idx + 1} / ${fotos.length}`;
       thumbBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
     };
+
+    // Suporte a swipe (arrastar o dedo) direto na foto dentro do modal
+    let galTouchX = null;
+    stage.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) galTouchX = e.touches[0].clientX;
+    }, { passive: true });
+    stage.addEventListener('touchend', (e) => {
+      if (galTouchX === null) return;
+      const dx = e.changedTouches[0].clientX - galTouchX;
+      galTouchX = null;
+      if (Math.abs(dx) > 40) goTo(dx < 0 ? idx + 1 : idx - 1);
+    }, { passive: true });
 
     prevBtn.addEventListener('click', () => goTo(idx - 1));
     nextBtn.addEventListener('click', () => goTo(idx + 1));
@@ -470,11 +484,47 @@ function showMusicToast() {
   }, 5200);
 }
 
+const introModal = document.getElementById('intro-modal');
+const preloadedUrls = new Set();
+
+function preloadUpcomingPhotos() {
+  if (!currentGame) return;
+  const nextIdx = currentGame.getNextRequiredIndex();
+  const nextMem = MEMORIAS[nextIdx];
+  if (!nextMem || !Array.isArray(nextMem.fotos)) return;
+  for (const url of nextMem.fotos.slice(0, 2)) {
+    if (preloadedUrls.has(url)) continue;
+    preloadedUrls.add(url);
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+  }
+}
+
+function finishIntroAndPlay() {
+  if (!introModal || introModal.classList.contains('hidden')) return;
+  introModal.classList.add('hidden');
+  currentGame.startGame();
+  showMusicToast();
+  preloadUpcomingPhotos();
+}
+
+document.getElementById('intro-start')?.addEventListener('click', finishIntroAndPlay);
+document.getElementById('intro-close')?.addEventListener('click', finishIntroAndPlay);
+
 document.getElementById('btn-start').addEventListener('click', () => {
   titleScreen.classList.add('hidden');
   hud.classList.remove('hidden');
-  currentGame.startGame();
-  showMusicToast();
+  sound.startMusic();
+  sound.playMemoryOpen();
+  currentGame.setPaused(true);
+  if (introModal) {
+    introModal.classList.remove('hidden');
+  } else {
+    currentGame.startGame();
+    showMusicToast();
+  }
+  preloadUpcomingPhotos();
 });
 
 btnSwitch.addEventListener('click', () => currentGame.switchLead());
@@ -635,6 +685,10 @@ document.getElementById('letter-save')?.addEventListener('click', () => {
 
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
+    if (introModal && !introModal.classList.contains('hidden')) {
+      finishIntroAndPlay();
+      return;
+    }
     if (lightboxState && !lightboxModal.classList.contains('hidden')) {
       closeLightbox();
       return;
@@ -665,10 +719,11 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// Minimapa clicável no HUD
+// Minimapa clicável no HUD (recolhido por padrão em telas mobile para deixar mais espaço!)
 const minimapCanvas = document.getElementById('minimap-canvas');
 const minimapBody = document.getElementById('minimap-body');
 const minimapToggle = document.getElementById('minimap-toggle');
+const btnGoNext = document.getElementById('btn-go-next');
 
 if (minimapCanvas) {
   currentGame.attachMinimap(minimapCanvas);
@@ -682,9 +737,20 @@ if (minimapCanvas) {
 }
 
 if (minimapToggle && minimapBody) {
+  if (window.innerWidth <= 720) {
+    minimapBody.classList.add('collapsed');
+    minimapToggle.textContent = '+';
+  }
   minimapToggle.addEventListener('click', () => {
     const collapsed = minimapBody.classList.toggle('collapsed');
     minimapToggle.textContent = collapsed ? '+' : '−';
+  });
+}
+
+if (btnGoNext) {
+  btnGoNext.addEventListener('click', (e) => {
+    e.stopPropagation();
+    currentGame.walkToNextObjective();
   });
 }
 
